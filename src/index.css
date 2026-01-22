@@ -1,0 +1,134 @@
+@import 'tailwindcss';
+@import '@heroui/styles';
+
+* {
+	-ms-overflow-style: none; /* IE / Edge */
+	scrollbar-width: none; /* Firefox */
+}
+
+*::-webkit-scrollbar {
+	display: none; /* Chrome / Safari */
+}
+
+:root {
+	--font-manrope: 'Manrope', sans-serif;
+	--font-noto: 'NotoSerifTamil', sans-serif;
+}
+
+/* ===== Radio (kanban) ===== */
+.c-radio {
+	width: 10px;
+	height: 10px;
+	border-radius: 9999px;
+	display: grid;
+	place-items: center;
+	flex: 0 0 auto;
+	cursor: pointer;
+
+	/* плавность */
+	transition:
+		transform 150ms ease,
+		background-color 150ms ease;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.c-radio__dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 9999px;
+
+	transition:
+		transform 150ms ease,
+		background-color 150ms ease,
+		opacity 150ms ease;
+}
+
+/* 1) обычная (не выбрана) */
+.c-radio:not([data-checked='true']) {
+	background-color: #bec5e8; /* светлый фон круга */
+}
+.c-radio:not([data-checked='true']) .c-radio__dot {
+	opacity: 0;
+	transform: scale(0.6);
+	background-color: #6c7bff; /* на всякий */
+}
+
+/* 2) hover (не выбрана) */
+.c-radio:not([data-checked='true']):hover {
+	background-color: #aab2d8;
+}
+.c-radio:not([data-checked='true']):hover .c-radio__dot {
+	opacity: 0.45;
+	transform: scale(0.9);
+	background-color: #7188f2;
+}
+
+/* 3) active (не выбрана, момент клика/зажатая) */
+.c-radio:not([data-checked='true']):active {
+	transform: scale(0.96);
+	background-color: #7d8bff;
+}
+.c-radio:not([data-checked='true']):active .c-radio__dot {
+	opacity: 0.9;
+	transform: scale(1);
+	background-color: #6c7bff;
+}
+
+/* 4) выбранная */
+.c-radio[data-checked='true']:hover {
+	background-color: #576bc7;
+}
+.c-radio[data-checked='true']:hover .c-radio__dot {
+	transform: scale(1.05);
+}
+
+/* 5) hover выбранной */
+.c-radio[data-checked='true'] {
+	background-color: #aab2d8;
+}
+.c-radio[data-checked='true'] .c-radio__dot {
+	opacity: 1;
+	transform: scale(1);
+	background-color: #576bc7;
+}
+
+/* 6) active выбранной */
+.c-radio[data-checked='true']:active {
+	transform: scale(0.96);
+	background-color: #6c7bff;
+}
+.c-radio[data-checked='true']:active .c-radio__dot {
+	transform: scale(0.92);
+	background-color: #c7ceee; /* инверсия как "нажатие выбранной" */
+}
+
+@font-face {
+	font-family: 'Manrope';
+	src: url('./assets/fonts/Manrope/Manrope-VariableFont_wght.ttf')
+		format('truetype');
+	font-weight: 100 900;
+	font-stretch: 75% 125%;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'NotoSerifTamil';
+	src: url('./assets/fonts/Noto_Serif_Tamil/NotoSerifTamil-VariableFont_wdth,wght.ttf')
+		format('truetype');
+	font-weight: 100 900;
+	font-stretch: 75% 125%;
+	font-style: normal;
+	font-display: swap;
+}
+
+@theme {
+	--font-family-manrope: var(--font-manrope);
+	--font-family-noto: var(--font-noto);
+}
+
+body {
+	background-color: white;
+	font-family: var(--font-manrope);
+}
