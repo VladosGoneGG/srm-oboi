@@ -34,15 +34,19 @@ const ModalHead = () => {
 
 						<span
 							className={[
-								// базово как у Тип клиента: сверху на бордере и с белым фоном
-								'absolute left-[12px] px-[6px] bg-white text-[#7188F2] select-none pointer-events-none',
+								'absolute left-[12px] px-[6px] bg-white select-none pointer-events-none',
 								'transition-all duration-150 ease-in-out',
-								// состояние "внутри" (как placeholder)
-								'top-1/2 -translate-y-1/2 text-[14px]',
-								// при фокусе — вверх и меньше
-								'peer-focus:top-[-5px] peer-focus:translate-y-0 peer-focus:text-[8px]',
-								// если есть значение — держим наверху
-								hasValue ? 'top-[-8px] translate-y-0 text-[12px]' : '',
+
+								// 👇 состояние ВНУТРИ (placeholder)
+								'top-1/2 -translate-y-1/2 text-[14px] text-[#7188F2]/50',
+
+								// 👇 при фокусе — уезжает в бордер
+								'peer-focus:top-[-5px] peer-focus:translate-y-0 peer-focus:text-[8px] peer-focus:text-[#7188F2]',
+
+								// 👇 если есть значение — держим в бордере
+								hasValue
+									? 'top-[-8px] translate-y-0 text-[12px] text-[#7188F2]'
+									: '',
 							].join(' ')}
 						>
 							Название

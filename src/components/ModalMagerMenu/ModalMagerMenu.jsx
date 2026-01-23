@@ -76,8 +76,8 @@ const ModalMagerMenu = ({
 					{/* ✅ "Менеджер" как один motion-лейбл: внутри -> в бордер */}
 					<motion.span
 						className={[
-							'absolute left-[5px] pb-[5px] px-[4px] select-none pointer-events-none',
-							open ? 'text-[#7188F2]' : 'text-[#7188F2]',
+							'absolute left-[5px]  px-[4px] select-none pointer-events-none',
+							open || hasValue ? 'text-[#7188F2]' : 'text-[#7188F2]/50',
 							labelMode === 'border'
 								? 'bg-white text-[8px]'
 								: 'bg-transparent text-[8px] font-bold',
@@ -85,26 +85,15 @@ const ModalMagerMenu = ({
 						initial={false}
 						animate={
 							labelMode === 'border'
-								? {
-										top: -6,
-										opacity: 1,
-										scale: 1, // 8px
-										y: 0,
-									}
-								: {
-										top: '50%',
-										opacity: 1,
-										scale: 1.75, // 8px * 1.75 ≈ 14px
-										y: '-50%',
-									}
+								? { top: -6, opacity: 1, scale: 1, y: 0 }
+								: { top: '35%', opacity: 1, scale: 1.75, y: '-50%' }
 						}
 						transition={{ duration: 0.16, ease: 'easeInOut' }}
 						style={{ transformOrigin: 'left top' }}
 					>
 						{label}
 					</motion.span>
-
-					<div className='w-full px-[10px]  flex items-start justify-between gap-3'>
+					<div className='w-full  px-[10px]  flex items-start justify-between gap-3'>
 						{/* ✅ значение показываем только когда закрыто */}
 						<span
 							className={[
