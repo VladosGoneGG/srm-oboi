@@ -15,6 +15,17 @@
 	--font-noto: 'NotoSerifTamil', sans-serif;
 }
 
+.shadow-custom {
+	box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.15);
+}
+
+.shadow-sides-bottom {
+	box-shadow:
+		10px 10px 10px -10px rgba(0, 0, 0, 0.15),
+		/* правая тень */ -10px 10px 10px -10px rgba(0, 0, 0, 0.15),
+		/* левая тень */ 0px 10px 10px -5px rgba(0, 0, 0, 0.15); /* нижняя тень */
+}
+
 /* ===== Radio (kanban) ===== */
 .c-radio {
 	width: 10px;

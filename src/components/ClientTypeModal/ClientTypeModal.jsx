@@ -46,72 +46,98 @@ const ClientTypeModal = ({
 
 	return (
 		<div ref={rootRef} className={`relative ${widthClass}`}>
-			<button
-				type='button'
-				onClick={() => setOpen(v => !v)}
-				aria-expanded={open}
-				aria-controls={popoverId}
-				className={[
-					'relative w-full',
-					heightClass,
-					'bg-white',
-					'border-2 border-[#C9D1F2]',
-					'px-[10px] pt-[15px] pb-[15px]',
-					'text-left cursor-pointer outline-none',
-					'rounded-[5px]',
-					// ✅ стык без “усиков”
-					open ? 'rounded-b-[0px] border-b-0' : '',
-				].join(' ')}
-			>
-				<span className='absolute top-[-8px] left-[12px] px-[6px] bg-white text-[12px] text-[#6B74A6]'>
-					{label}
-				</span>
-
-				<div className='flex items-start justify-between gap-3'>
-					<span className='text-[14px] leading-none text-[#343434] truncate'>
-						{local || placeholder}
-					</span>
-
+			{/* ✅ общая обёртка для единой тени */}
+			<div className={open ? 'shadow-custom rounded-[5px]' : ''}>
+				<motion.button
+					type='button'
+					onClick={() => setOpen(v => !v)}
+					aria-expanded={open}
+					aria-controls={popoverId}
+					className={[
+						'relative w-full',
+						heightClass,
+						'bg-white',
+						'border-1 border-[#EDF2F6] hover:border-[#C9D1F2] hover:border-2',
+						'px-[10px] pt-[10px] pb-[15px]',
+						'text-left cursor-pointer outline-none',
+						'rounded-[5px]',
+						// ✅ когда open: убираем видимый бордер у поля и делаем стык
+						open
+							? 'rounded-b-[0px] border-b-0 border-transparent hover:border-transparent'
+							: '',
+					].join(' ')}
+				>
 					<motion.span
-						className='inline-flex text-[#BEC5E8]'
-						animate={open ? { rotate: 180 } : { rotate: 0 }}
-						transition={{ duration: 0.16, ease: 'easeInOut' }}
-					>
-						<MediIcon />
-					</motion.span>
-				</div>
-			</button>
-
-			<AnimatePresence>
-				{open && (
-					<motion.div
-						id={popoverId}
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
-						exit={{ opacity: 0 }}
-						transition={{ duration: 0.16, ease: 'easeInOut' }}
 						className={[
-							'absolute left-0 top-[100%] z-50 w-[150px] overflow-hidden bg-white',
-							'border-2 border-[#C9D1F2] border-t-0', // ✅ без двойной линии сверху
-							'rounded-b-[5px] rounded-t-[0px]', // ✅ верх без радиусов
+							'absolute text-[#7188F2] select-none pointer-events-none',
+							'text-[8px]',
+
+							open ? 'bg-transparent font-bold' : 'bg-white',
 						].join(' ')}
+						animate={{
+							top: open ? 8 : -6,
+							scale: open ? 1.75 : 1,
+						}}
+						transition={{ duration: 0.16, ease: 'easeInOut' }}
+						style={{ transformOrigin: 'left top' }}
 					>
-						<ul className='flex flex-col gap-[5px] p-[6px]'>
-							{options.map(opt => (
-								<li key={opt}>
-									<button
-										type='button'
-										onClick={() => select(opt)}
-										className='w-full h-[30px] items-center flex flex-row pl-[5px] text-[14px] text-[#343434] border border-[#EDF2F6] hover:bg-[#7188F2] hover:text-white transition-colors cursor-pointer'
-									>
-										{opt}
-									</button>
-								</li>
-							))}
-						</ul>
-					</motion.div>
-				)}
-			</AnimatePresence>
+						{label}
+					</motion.span>
+
+					<div className='flex items-start justify-between gap-3'>
+						<span
+							className='text-[14px] leading-none text-[#343434] truncate'
+							style={{ visibility: open ? 'hidden' : 'visible' }}
+						>
+							{local || placeholder}
+						</span>
+
+						<motion.span
+							className={[
+								'inline-flex transition-colors duration-150',
+								open ? 'text-[#7188F2]' : 'text-[#BEC5E8]',
+							].join(' ')}
+							animate={{ rotate: open ? 180 : 0 }}
+							transition={{ duration: 0.16, ease: 'easeInOut' }}
+						>
+							<MediIcon />
+						</motion.span>
+					</div>
+				</motion.button>
+
+				<AnimatePresence>
+					{open && (
+						<motion.div
+							id={popoverId}
+							initial={{ opacity: 0, y: -6 }}
+							animate={{ opacity: 1, y: 0 }}
+							exit={{ opacity: 0, y: -6 }}
+							transition={{ duration: 0.16, ease: 'easeInOut' }}
+							className={[
+								'absolute left-0 top-[100%] z-50 w-full overflow-hidden bg-white shadow-sides-bottom',
+								// ✅ общий контур остаётся у списка: бок+низ, верх убираем
+								'border-1 border-[#EDF2F6] border-t-0',
+								'rounded-b-[5px] rounded-t-[0px]',
+								// ✅ тень убрали отсюда — она на общей обёртке
+							].join(' ')}
+						>
+							<ul className='flex flex-col gap-[5px] p-[6px] pt-0'>
+								{options.map(opt => (
+									<li key={opt}>
+										<button
+											type='button'
+											onClick={() => select(opt)}
+											className='w-full h-[30px] items-center flex flex-row pl-[5px] text-[14px] text-[#343434] border border-[#EDF2F6] hover:bg-[#7188F2] hover:text-white transition-colors cursor-pointer'
+										>
+											{opt}
+										</button>
+									</li>
+								))}
+							</ul>
+						</motion.div>
+					)}
+				</AnimatePresence>
+			</div>
 		</div>
 	)
 }

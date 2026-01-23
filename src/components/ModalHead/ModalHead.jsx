@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ClientMangerModal from '../ClientMangerModal/ClientMangerModal'
 import ClientTypeModal from '../ClientTypeModal/ClientTypeModal'
 import PaidBillBox from '../PaidBillBox/PaidBillBox'
 
@@ -19,7 +20,7 @@ const ModalHead = () => {
 							onChange={e => setName(e.target.value)}
 							className={[
 								// твои стили
-								'border-2 border-[#EDF2F6] hover:border-[#C9D1F2] w-[350px] h-[53px] rounded-[2px] transition-colors',
+								'border-1 border-[#EDF2F6] hover:border-[#C9D1F2] hover:border-2 w-[350px] h-[53px] rounded-[2px] transition-colors',
 								'focus:border-[#C9D1F2]',
 								// чтобы не было черной обводки
 								'outline-none focus:outline-none focus:ring-0',
@@ -34,12 +35,12 @@ const ModalHead = () => {
 						<span
 							className={[
 								// базово как у Тип клиента: сверху на бордере и с белым фоном
-								'absolute left-[12px] px-[6px] bg-white text-[#6B74A6] select-none pointer-events-none',
+								'absolute left-[12px] px-[6px] bg-white text-[#7188F2] select-none pointer-events-none',
 								'transition-all duration-150 ease-in-out',
 								// состояние "внутри" (как placeholder)
 								'top-1/2 -translate-y-1/2 text-[14px]',
 								// при фокусе — вверх и меньше
-								'peer-focus:top-[-8px] peer-focus:translate-y-0 peer-focus:text-[12px]',
+								'peer-focus:top-[-5px] peer-focus:translate-y-0 peer-focus:text-[8px]',
 								// если есть значение — держим наверху
 								hasValue ? 'top-[-8px] translate-y-0 text-[12px]' : '',
 							].join(' ')}
@@ -53,7 +54,7 @@ const ModalHead = () => {
 						value={type}
 						onChange={setType}
 						widthClass='w-[150px]'
-						heightClass='h-[45px]'
+						heightClass='h-[53px]'
 					/>
 					<PaidBillBox
 						headerBgClass='bg-[#81E170]'
@@ -75,7 +76,9 @@ const ModalHead = () => {
 				</div>
 			</div>
 
-			<div className='bg-white w-[254px] h-[70px] rounded-[5px]'></div>
+			<div className='bg-white w-[254px] h-[70px] rounded-[5px]'>
+				<ClientMangerModal />
+			</div>
 		</div>
 	)
 }
