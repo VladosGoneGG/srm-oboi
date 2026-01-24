@@ -4,7 +4,7 @@ const ModalCenterCharacteristics = () => {
 	const [value, setValue] = useState('')
 
 	return (
-		<div className='relative w-full min-h-[120px] mt-[5px] border border-[#E6EAF2] rounded-[2px]'>
+		<div className='relative w-full min-h-[70px] mt-[5px] border border-[#E6EAF2] rounded-[2px]'>
 			{/* Заголовок */}
 			<span className='absolute -top-[5px] left-[11px] bg-white px-[4px] text-[8px] text-[#7188F2] leading-none'>
 				Характеристика

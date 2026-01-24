@@ -33,7 +33,7 @@ const ModalClientCreate = ({ open, onClose }) => {
 					<motion.div
 						className='fixed inset-x-0 top-0 z-50 bg-black/15'
 						style={{ bottom: FOOTER_HEIGHT }}
-						onMouseDown={onClose}
+						onClick={onClose} // ✅ вместо onMouseDown
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
@@ -41,17 +41,18 @@ const ModalClientCreate = ({ open, onClose }) => {
 
 					{/* Модалка */}
 					<motion.div
-						className='fixed z-50 right-[10px]'
+						className='fixed z-50 right-[10px] pointer-events-auto'
 						style={{ bottom: FOOTER_HEIGHT + GAP }}
 						initial={{ opacity: 0, y: 0, scale: 0.98 }}
 						animate={{ opacity: 1, y: 0, scale: 1 }}
 						exit={{ opacity: 0, y: 0, scale: 0.98 }}
 						transition={{ duration: 0.2, ease: 'easeOut' }}
-						onMouseDown={e => e.stopPropagation()}
+						onClick={e => e.stopPropagation()} // ✅ чтобы клик внутри не закрывал
+						onMouseDown={e => e.stopPropagation()} // можно оставить
 					>
-						<div className='flex flex-col gap-[5px] w-[1100px] h-[550px] p-[5px] bg-[linear-gradient(180deg,#576BC7_0%,#EDF2F6_100%)] rounded-[10px] shadow-xl'>
+						<div className='flex flex-col gap-[5px] w-[1100px] h-[550px] p-[5px] bg-[linear-gradient(180deg,#576BC7_0%,#EDF2F6_100%)] rounded-[10px] shadow-xl min-h-0'>
 							<ModalHead />
-							<div className='w-full flex flex-row gap-[5px] '>
+							<div className='w-full flex flex-row gap-[5px] flex-1 min-h-0 items-stretch'>
 								<ModalLeft />
 								<ModalCenter />
 								<ModalRight />

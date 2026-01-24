@@ -22,7 +22,7 @@ const CambanModalMenu = ({
 	options = DEFAULT_STATUSES,
 	value,
 	onChange,
-	title = '',
+	title = 'Новый',
 	widthClass = 'w-[120px]',
 	heightClass = 'h-[20px]',
 	defaultBorder = '#22B009',
@@ -57,8 +57,16 @@ const CambanModalMenu = ({
 		return opts.find(x => x.label === local)?.dot ?? null
 	}, [opts, local])
 
-	const borderColor = selectedDot || defaultBorder
-	const hoverBg = selectedDot || '#7188F2'
+	// ✅ цвет для дефолтного title (Новый) — чтобы бордер/ховер были жёлтыми, пока local пустой
+	const titleDot = useMemo(() => {
+		if (!title) return null
+		return opts.find(x => x.label === title)?.dot ?? null
+	}, [opts, title])
+
+	const activeDot = selectedDot || titleDot
+
+	const borderColor = activeDot || defaultBorder
+	const hoverBg = activeDot || '#7188F2'
 
 	const select = v => {
 		setLocal(v)
@@ -69,6 +77,8 @@ const CambanModalMenu = ({
 	const buttonBg = open ? '#fff' : btnHover ? hoverBg : '#fff'
 	const buttonText = open ? '#576BC7' : btnHover ? '#fff' : '#343434'
 	const iconColor = open ? '#7188F2' : btnHover ? '#fff' : '#BEC5E8'
+
+	const closedText = local || title
 
 	return (
 		<div ref={rootRef} className={`relative ${widthClass}`}>
@@ -100,18 +110,18 @@ const CambanModalMenu = ({
 					<div className='relative w-full px-[6px] flex items-center'>
 						<span
 							className={`
-		text-[10px] font-semibold leading-none truncate
-		${!open && local ? 'absolute left-1/2 -translate-x-1/2' : ''}
-	`}
+								text-[10px] font-semibold leading-none truncate
+								${!open && closedText ? 'absolute left-1/2 -translate-x-1/2' : ''}
+							`}
 							style={{
 								color: open ? '#576BC7' : buttonText,
 								pointerEvents: 'none',
 							}}
 						>
-							{open ? 'Этапы канбана' : local || title}
+							{open ? 'Этапы канбана' : closedText}
 						</span>
 
-						{/* ✅ MediIcon скрыт когда закрыто, показан когда open */}
+						{/* MediIcon скрыт когда закрыто, показан когда open */}
 						<motion.span
 							className='ml-auto inline-flex'
 							style={{
@@ -150,21 +160,20 @@ const CambanModalMenu = ({
 											<button
 												type='button'
 												onClick={() => select(itemLabel)}
-												className='w-full h-[20px]
-						flex items-center gap-2 pl-[6px] pr-[6px]
-						text-[10px] text-[#343434]
-						border border-[#EDF2F6]
-						hover:bg-[#7188F2] hover:text-white
-						transition-colors cursor-pointer
-					'
+												className='
+													w-full h-[20px]
+													flex items-center gap-2 pl-[6px] pr-[6px]
+													text-[10px] text-[#343434]
+													border border-[#EDF2F6]
+													hover:bg-[#7188F2] hover:text-white
+													transition-colors cursor-pointer
+												'
 												style={{ borderColor: active ? dot : undefined }}
 											>
-												{/* левая цветная точка */}
 												<span
 													className='h-[6px] w-[6px] rounded-full flex-none'
 													style={{ backgroundColor: dot }}
 												/>
-
 												<span className='truncate'>{itemLabel}</span>
 											</button>
 										</li>

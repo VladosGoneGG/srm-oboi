@@ -1,0 +1,15 @@
+<svg
+  viewBox="0 0 20 20"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+  class="yes-icon"
+>
+  <rect width="20" height="20" rx="2" class="bg" />
+  <path
+    d="M7.38467 9.99965L10.2569 13L16 7M4 9.99965L6.87223 13M12.616 7L10.4309 9.30312"
+    class="check"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

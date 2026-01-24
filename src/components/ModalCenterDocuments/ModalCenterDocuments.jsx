@@ -3,7 +3,7 @@ import DocCheckbox from '../DocCheckbox/DocCheckbox'
 
 const Column = ({ title, children }) => {
 	return (
-		<div className='relative w-[175px] h-[87px] mt-[5px] border border-[#E6EAF2] rounded-[2px]'>
+		<div className='relative w-[175px] h-[84px] mt-[5px] border border-[#E6EAF2] rounded-[2px]'>
 			{/* Заголовок */}
 			<span className='absolute -top-[5px] left-[10px] bg-white px-[4px] text-[8px] text-[#7188F2] leading-none'>
 				{title}
@@ -38,10 +38,6 @@ const ModalCenterDocuments = () => {
 			<Column title='Loymina'>
 				<ul className='w-full h-[65px] px-[14px] flex flex-col justify-between items-start text-[12px]'>
 					<li className='w-full flex justify-between items-center'>
-						<p>НДС 20%</p>
-						<DocCheckbox checked={v.vat1} onToggle={() => t('vat1')} />
-					</li>
-					<li className='w-full flex justify-between items-center'>
 						<p>УСН 6%</p>
 						<DocCheckbox checked={v.usn61} onToggle={() => t('usn61')} />
 					</li>
@@ -49,15 +45,15 @@ const ModalCenterDocuments = () => {
 						<p>УСН 15%</p>
 						<DocCheckbox checked={v.usn151} onToggle={() => t('usn151')} />
 					</li>
+					<li className='w-full flex justify-between items-center'>
+						<p>НДС 20%</p>
+						<DocCheckbox checked={v.vat1} onToggle={() => t('vat1')} />
+					</li>
 				</ul>
 			</Column>
 
 			<Column title='Milassa'>
 				<ul className='w-full h-[65px] px-[14px] flex flex-col justify-between items-start text-[12px]'>
-					<li className='w-full flex justify-between items-center'>
-						<p>НДС 20%</p>
-						<DocCheckbox checked={v.vat2} onToggle={() => t('vat2')} />
-					</li>
 					<li className='w-full flex justify-between items-center'>
 						<p>УСН 6%</p>
 						<DocCheckbox checked={v.usn62} onToggle={() => t('usn62')} />
@@ -65,6 +61,10 @@ const ModalCenterDocuments = () => {
 					<li className='w-full flex justify-between items-center'>
 						<p>УСН 15%</p>
 						<DocCheckbox checked={v.usn152} onToggle={() => t('usn152')} />
+					</li>
+					<li className='w-full flex justify-between items-center'>
+						<p>НДС 20%</p>
+						<DocCheckbox checked={v.vat2} onToggle={() => t('vat2')} />
 					</li>
 				</ul>
 			</Column>

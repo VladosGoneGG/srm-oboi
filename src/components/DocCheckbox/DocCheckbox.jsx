@@ -23,7 +23,7 @@ const DocCheckbox = ({ checked, onToggle }) => {
 	return (
 		<motion.button
 			type='button'
-			onClick={onToggle}
+			onClick={e => onToggle?.(e)}
 			onMouseEnter={() => setHovered(true)}
 			onMouseLeave={() => setHovered(false)}
 			className={[
