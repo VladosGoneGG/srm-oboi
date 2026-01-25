@@ -139,6 +139,12 @@
 	--font-family-noto: var(--font-noto);
 }
 
+html,
+body {
+	height: 100%;
+	overflow: hidden;
+}
+
 body {
 	background-color: white;
 	font-family: var(--font-manrope);

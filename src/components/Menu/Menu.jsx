@@ -11,6 +11,9 @@ const OPEN_W = 360
 const INPUT_ID = 'menu-search-input'
 const DROPDOWN_H = 542
 
+const EASE = 'easeInOut'
+const DUR = 0.28
+
 const Menu = () => {
 	const [open, setOpen] = useState(false) // поиск
 	const [menuOpen, setMenuOpen] = useState(false) // режим "меню" (верхняя плашка)
@@ -56,26 +59,27 @@ const Menu = () => {
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
+						transition={{ type: 'tween', duration: 0.18, ease: EASE }}
 						onMouseDown={closeMenuSmooth}
 					/>
 				)}
 			</AnimatePresence>
 
-			{/* ✅ ВЕРХНЯЯ ПЛАШКА (в потоке, всегда 50px, НЕ пушит Header) */}
+			{/* ВЕРХНЯЯ ПЛАШКА */}
 			<motion.div
 				className={[
 					'relative z-[60] h-[50px] flex justify-start items-center gap-[5px] bg-[#576BC7] px-[5px] overflow-hidden shadow-lg rounded-[10px]',
 				].join(' ')}
 				style={{ width }}
 				animate={{ width }}
-				transition={{ type: 'tween', duration: 0.28, ease: 'easeInOut' }}
+				transition={{ type: 'tween', duration: DUR, ease: EASE }}
 				onAnimationComplete={() => {
 					// ✅ список открываем только после того как ширина доехала
 					if (wantsMenu) setDropdownOpen(true)
 				}}
 			>
 				{/* куб — показываем только пока меню не открыто */}
-				<AnimatePresence>
+				<AnimatePresence initial={false}>
 					{!wantsMenu && (
 						<motion.button
 							key='cube'
@@ -86,30 +90,27 @@ const Menu = () => {
 								setDropdownOpen(false)
 								setMenuOpen(true)
 							}}
-							initial={{ opacity: 0, scale: 0.9 }}
+							initial={{ opacity: 0, scale: 0.96 }}
 							animate={{ opacity: 1, scale: 1 }}
-							exit={{ opacity: 0, scale: 0.9 }}
-							transition={{ duration: 0.15, ease: 'easeInOut' }}
+							exit={{ opacity: 0, scale: 0.96 }}
+							transition={{ type: 'tween', duration: 0.18, ease: EASE }}
 						>
-							<Cube className='w-[15px] h-[15px]  ' />
+							<Cube className='w-[15px] h-[15px]' />
 						</motion.button>
 					)}
 				</AnimatePresence>
 
 				<div className='h-10 flex items-center flex-1 min-w-0'>
+					{/* ✅ важное: mode="wait" + одинаковые duration/ease → без рывков */}
 					<AnimatePresence mode='wait' initial={false}>
 						{wantsMenu ? (
 							<motion.div
 								key='menu-title'
 								className='h-10 w-full min-w-0'
-								initial={{ opacity: 0, x: -6 }}
+								initial={{ opacity: 0, x: -8 }}
 								animate={{ opacity: 1, x: 0 }}
-								exit={{ opacity: 0, x: -6 }}
-								transition={{
-									type: 'tween',
-									duration: 0.22,
-									ease: 'easeInOut',
-								}}
+								exit={{ opacity: 0, x: -8 }}
+								transition={{ type: 'tween', duration: 0.22, ease: EASE }}
 							>
 								<div className='h-10 w-full min-w-0 rounded-[5px] bg-white px-3 flex items-center gap-2'>
 									<div className='w-[18px] h-[18px] grid place-items-center shrink-0'>
@@ -131,9 +132,10 @@ const Menu = () => {
 									setMenuOpen(false)
 									setDropdownOpen(false)
 								}}
-								initial={{ opacity: 1 }}
-								animate={{ opacity: 1 }}
-								exit={{ opacity: 0, transition: { duration: 0.12 } }}
+								initial={{ opacity: 0, scale: 0.98 }}
+								animate={{ opacity: 1, scale: 1 }}
+								exit={{ opacity: 0, scale: 0.98 }}
+								transition={{ type: 'tween', duration: 0.18, ease: EASE }}
 							>
 								<Loopa className='w-[15px] h-[15px] text-white' />
 							</motion.button>
@@ -141,14 +143,10 @@ const Menu = () => {
 							<motion.div
 								key='input'
 								className='h-10 w-full min-w-0'
-								initial={{ opacity: 0, x: -6 }}
+								initial={{ opacity: 0, x: -8 }}
 								animate={{ opacity: 1, x: 0 }}
-								exit={{ opacity: 0, x: -6 }}
-								transition={{
-									type: 'tween',
-									duration: 0.22,
-									ease: 'easeInOut',
-								}}
+								exit={{ opacity: 0, x: -8 }}
+								transition={{ type: 'tween', duration: 0.22, ease: EASE }}
 							>
 								<div className='relative h-10 w-full min-w-0'>
 									<div className='absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'>
@@ -171,7 +169,7 @@ const Menu = () => {
 				</div>
 			</motion.div>
 
-			{/* ✅ ДРОПДАУН АБСОЛЮТНЫЙ: НЕ ВЛИЯЕТ НА ВЫСОТУ HEADER */}
+			{/* ДРОПДАУН АБСОЛЮТНЫЙ */}
 			<AnimatePresence
 				initial={false}
 				onExitComplete={() => {
@@ -181,22 +179,25 @@ const Menu = () => {
 			>
 				{dropdownOpen && (
 					<motion.div
+						key='dropdown'
 						className='absolute left-0 top-[40px] z-[40] w-[150px] bg-[#576BC7] rounded-b-[10px] shadow-lg overflow-hidden'
-						initial={{ height: 0 }}
-						animate={{ height: DROPDOWN_H }}
-						exit={{ height: 0 }}
-						transition={{ type: 'tween', duration: 0.22, ease: 'easeInOut' }}
 						onMouseDown={e => e.stopPropagation()}
+						// ✅ мягко: и height, и opacity, и y
+						initial={{ height: 0, opacity: 0, y: -4 }}
+						animate={{ height: DROPDOWN_H, opacity: 1, y: 0 }}
+						exit={{ height: 0, opacity: 0, y: -4 }}
+						transition={{ type: 'tween', duration: 0.28, ease: EASE }}
 					>
 						{/* контент внутри не влияет на анимацию высоты */}
 						<div className='h-[542px]'>
 							<MenuList open={true} embedded onClose={closeMenuSmooth} />
 						</div>
+
 						<motion.div
 							className='absolute left-0 right-0 bottom-0 h-[10px] bg-[#576BC7] pointer-events-none'
 							initial={false}
 							animate={{ opacity: dropdownOpen ? 1 : 0 }}
-							transition={{ type: 'tween', duration: 0.12, ease: 'linear' }}
+							transition={{ type: 'tween', duration: 0.18, ease: 'linear' }}
 						/>
 					</motion.div>
 				)}

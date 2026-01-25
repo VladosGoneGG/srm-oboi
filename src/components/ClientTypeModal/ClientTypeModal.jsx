@@ -21,12 +21,6 @@ const ClientTypeModal = ({
 	const rootRef = useRef(null)
 
 	const [open, setOpen] = useState(false)
-	const [local, setLocal] = useState(value ?? '')
-
-	useEffect(() => {
-		if (value === undefined) return
-		setLocal(value ?? '')
-	}, [value])
 
 	useEffect(() => {
 		if (!open) return
@@ -39,10 +33,11 @@ const ClientTypeModal = ({
 	}, [open])
 
 	const select = v => {
-		setLocal(v)
 		onChange?.(v)
 		setOpen(false)
 	}
+
+	const shownValue = value || placeholder
 
 	return (
 		<div ref={rootRef} className={`relative ${widthClass}`}>
@@ -61,7 +56,6 @@ const ClientTypeModal = ({
 						'px-[10px] pt-[10px] pb-[15px]',
 						'text-left cursor-pointer outline-none',
 						'rounded-[5px]',
-						// ✅ когда open: убираем видимый бордер у поля и делаем стык
 						open
 							? 'rounded-b-[0px] border-b-0 border-transparent hover:border-transparent'
 							: '',
@@ -71,7 +65,6 @@ const ClientTypeModal = ({
 						className={[
 							'absolute text-[#7188F2] select-none pointer-events-none',
 							'text-[8px]',
-
 							open ? 'bg-transparent font-bold' : 'bg-white',
 						].join(' ')}
 						animate={{
@@ -85,11 +78,8 @@ const ClientTypeModal = ({
 					</motion.span>
 
 					<div className='flex items-start justify-between gap-3'>
-						<span
-							className='text-[14px] leading-none text-[#343434] truncate'
-							style={{ visibility: open ? 'hidden' : 'visible' }}
-						>
-							{local || placeholder}
+						<span className='text-[14px] leading-none text-[#343434] truncate'>
+							{shownValue}
 						</span>
 
 						<motion.span
@@ -115,10 +105,8 @@ const ClientTypeModal = ({
 							transition={{ duration: 0.16, ease: 'easeInOut' }}
 							className={[
 								'absolute left-0 top-[100%] z-50 w-full overflow-hidden bg-white shadow-sides-bottom',
-								// ✅ общий контур остаётся у списка: бок+низ, верх убираем
 								'border-1 border-[#EDF2F6] border-t-0',
 								'rounded-b-[5px] rounded-t-[0px]',
-								// ✅ тень убрали отсюда — она на общей обёртке
 							].join(' ')}
 						>
 							<ul className='flex flex-col gap-[5px] p-[6px] pt-0'>

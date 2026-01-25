@@ -1,31 +1,64 @@
-import { useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+
 import ClientMiniCard from './components/ClientMiniCard/ClientMiniCard'
 import Footer from './components/Footer/Footer'
 import Header from './components/Header/Header'
 import LoginScreen from './components/LoginScreen/LoginScreen'
+import ModalClientCreate from './components/ModalClientCreate/ModalClientCreate'
+
+import { useCheckQuery } from './features/auth/authApi'
+import { openCreate, openEdit } from './features/cardModal/cardModalSlice'
+import { useGetAllCardsQuery } from './features/cards/cardApi'
+import { selectAllCards, selectCardsMeta } from './features/cards/cardSelectors'
+import { useAutoScale } from './shared/hooks/useAutoScale'
 
 function App() {
-	const [isAuth, setIsAuth] = useState(false)
+	useAutoScale(1350)
 
-	// ⛔️ не авторизован — показываем логин
-	if (!isAuth) {
-		return <LoginScreen onLogin={() => setIsAuth(true)} />
-	}
+	const dispatch = useDispatch()
+	const token = useSelector(s => s.auth.token)
 
-	// ✅ авторизован — всё как было
+	const { isLoading: isChecking } = useCheckQuery(undefined, {
+		skip: !token,
+	})
+
+	useGetAllCardsQuery(undefined, {
+		skip: !token || isChecking,
+		// чтобы меньше "шевелило" RTKQ-результат и модалку
+		refetchOnFocus: false,
+		refetchOnReconnect: false,
+	})
+
+	const cards = useSelector(selectAllCards)
+	const { isLoading: isCardsLoading } = useSelector(selectCardsMeta)
+
+	if (!token) return <LoginScreen onLogin={() => {}} />
+	if (isChecking) return null
+
 	return (
 		<div className='w-full h-screen flex flex-col overflow-hidden'>
 			<Header />
 
 			<main className='flex-1 overflow-y-auto pt-2.5 px-2.5'>
 				<div className='flex flex-col pb-6'>
-					{Array.from({ length: 14 }).map((_, i) => (
-						<ClientMiniCard key={i} />
+					{cards.map(card => (
+						<div
+							key={card.id}
+							onClick={() => {
+								dispatch(openEdit({ cardId: card.id }))
+							}}
+						>
+							<ClientMiniCard cardId={card.id} />
+						</div>
 					))}
+
+					{isCardsLoading ? null : null}
 				</div>
 			</main>
 
-			<Footer />
+			<Footer onCreate={() => dispatch(openCreate())} />
+
+			<ModalClientCreate />
 		</div>
 	)
 }

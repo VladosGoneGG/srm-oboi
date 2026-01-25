@@ -1,13 +1,20 @@
-import { useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import ClientMangerModal from '../ClientMangerModal/ClientMangerModal'
 import ClientTypeModal from '../ClientTypeModal/ClientTypeModal'
 import PaidBillBox from '../PaidBillBox/PaidBillBox'
 
-const ModalHead = () => {
-	const [type, setType] = useState('Салон')
-	const [name, setName] = useState('')
+import {
+	setNameClient,
+	setTypeClient,
+} from '../../features/cardModal/cardModalSlice'
 
-	const hasValue = name.trim().length > 0
+const ModalHead = () => {
+	const dispatch = useDispatch()
+
+	const name = useSelector(s => s.cardModal.nameClient)
+	const type = useSelector(s => s.cardModal.typeClient)
+
+	const hasValue = (name || '').trim().length > 0
 
 	return (
 		<div className='w-full flex flex-row gap-[5px]'>
@@ -17,33 +24,23 @@ const ModalHead = () => {
 					<div className='relative w-[350px] h-[53px]'>
 						<input
 							value={name}
-							onChange={e => setName(e.target.value)}
+							onChange={e => dispatch(setNameClient(e.target.value))}
 							className={[
-								// твои стили
 								'border-1 border-[#EDF2F6] hover:border-[#C9D1F2] hover:border-2 w-[350px] h-[53px] rounded-[2px] transition-colors',
 								'focus:border-[#C9D1F2]',
-								// чтобы не было черной обводки
 								'outline-none focus:outline-none focus:ring-0',
-								// чтобы текст не налезал на лейбл сверху
 								'px-[10px] py-[10px]',
-								// делаем "peer" для анимации лейбла
 								'peer',
 							].join(' ')}
-							placeholder='' // важно: плейсхолдер убираем, роль "Название" берет лейбл
+							placeholder=''
 						/>
 
 						<span
 							className={[
 								'absolute left-[12px] px-[6px] bg-white select-none pointer-events-none',
 								'transition-all duration-150 ease-in-out',
-
-								// 👇 состояние ВНУТРИ (placeholder)
 								'top-1/2 -translate-y-1/2 text-[14px] text-[#7188F2]/50',
-
-								// 👇 при фокусе — уезжает в бордер
 								'peer-focus:top-[-5px] peer-focus:translate-y-0 peer-focus:text-[8px] peer-focus:text-[#7188F2]',
-
-								// 👇 если есть значение — держим в бордере
 								hasValue
 									? 'top-[-8px] translate-y-0 text-[12px] text-[#7188F2]'
 									: '',
@@ -56,10 +53,11 @@ const ModalHead = () => {
 					{/* Тип клиента */}
 					<ClientTypeModal
 						value={type}
-						onChange={setType}
+						onChange={val => dispatch(setTypeClient(val))}
 						widthClass='w-[150px]'
 						heightClass='h-[53px]'
 					/>
+
 					<PaidBillBox
 						headerBgClass='bg-[#81E170]'
 						sum='105 600 ₽'

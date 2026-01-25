@@ -6,7 +6,7 @@ import WhereCardIco from '../../assets/svg/where.svg?react'
 
 const ModalLeftAdresCard = ({ item, onEdit }) => {
 	return (
-		<div className='w-full h-[130px] flex flex-row justify-between items-start bg-[#FAFAFA] border border-[#EDF2F6] rounded-[2px] pl-[20px] pr-[10px] py-[10px]'>
+		<div className='w-full h-[130px] flex flex-row justify-between items-start bg-[#FAFAFA] border border-[#EDF2F6] rounded-[2px] pl-[20px] pr-[10px] py-[10px] font-family-noto'>
 			<div className='flex flex-col justify-start items-start gap-[5px]'>
 				<div className='w-full flex items-start justify-between'>
 					<div className='flex flex-col'>
@@ -43,7 +43,7 @@ const ModalLeftAdresCard = ({ item, onEdit }) => {
 				title='Редактировать'
 				onClick={e => {
 					e.stopPropagation()
-					onEdit?.(item.id)
+					onEdit?.(item)
 				}}
 				className='shrink-0 cursor-pointer group'
 			>

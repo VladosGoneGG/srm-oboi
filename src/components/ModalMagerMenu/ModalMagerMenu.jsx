@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import MediIcon from '../../assets/svg/in-med.svg?react'
 
 const ModalMagerMenu = ({
-	options = ['Грехов Сергей', 'Михневич Никита', 'Музеев Ильнур'],
-	value,
+	options = [],
+	valueId = null,
+	valueName = '',
 	onChange,
 	label = 'Менеджер',
 	widthClass = 'w-[150px]',
@@ -14,12 +15,6 @@ const ModalMagerMenu = ({
 	const rootRef = useRef(null)
 
 	const [open, setOpen] = useState(false)
-	const [local, setLocal] = useState(value ?? '')
-
-	useEffect(() => {
-		if (value === undefined) return
-		setLocal(value ?? '')
-	}, [value])
 
 	// клик вне — закрыть
 	useEffect(() => {
@@ -32,30 +27,43 @@ const ModalMagerMenu = ({
 		return () => window.removeEventListener('pointerdown', onPointerDown)
 	}, [open])
 
-	const hasValue = Boolean(local)
+	const normalized = useMemo(() => {
+		if (!Array.isArray(options)) return []
+		// уникальные по id
+		const map = new Map()
+		for (const u of options) {
+			const id = u?.id ?? null
+			const name = (u?.name ?? '').trim()
+			if (id == null || !name) continue
+			if (!map.has(id)) map.set(id, { id, name })
+		}
+		return Array.from(map.values())
+	}, [options])
 
-	const select = v => {
-		setLocal(v)
-		onChange?.(v)
+	const hasValue = Boolean(valueId) || Boolean(valueName)
+	const labelMode = open || !hasValue ? 'inside' : 'border'
+
+	const shownText = useMemo(() => {
+		if (valueId != null) {
+			const found = normalized.find(x => x.id === valueId)
+			if (found?.name) return found.name
+		}
+		return valueName || ''
+	}, [valueId, valueName, normalized])
+
+	const select = item => {
+		onChange?.(item) // {id, name}
 		setOpen(false)
 	}
 
 	const reset = () => {
-		setLocal('')
-		onChange?.('')
+		onChange?.({ id: null, name: '' })
 		setOpen(false)
 	}
-
-	// ✅ логика лейбла:
-	// - open: "Менеджер" внутри поля
-	// - no value: "Менеджер" внутри поля
-	// - value + closed: "Менеджер" уходит в бордер (8px)
-	const labelMode = open || !hasValue ? 'inside' : 'border'
 
 	return (
 		<div ref={rootRef} className={`relative ${widthClass}`}>
 			<div className={open ? 'shadow-custom rounded-[5px]' : ''}>
-				{/* Поле */}
 				<motion.button
 					type='button'
 					onClick={() => setOpen(v => !v)}
@@ -70,10 +78,9 @@ const ModalMagerMenu = ({
 						'transition-colors duration-150',
 						open
 							? 'rounded-b-[0px] border-b-0 border-transparent shadow-custom'
-							: 'border-2 border-[#EDF2F6] hover:border-[#C9D1F2]', // ✅ бордер всегда, ховер только цвет
+							: 'border-2 border-[#EDF2F6] hover:border-[#C9D1F2]',
 					].join(' ')}
 				>
-					{/* ✅ "Менеджер" как один motion-лейбл: внутри -> в бордер */}
 					<motion.span
 						className={[
 							'absolute left-[5px]  px-[4px] select-none pointer-events-none',
@@ -93,8 +100,8 @@ const ModalMagerMenu = ({
 					>
 						{label}
 					</motion.span>
+
 					<div className='w-full  px-[10px]  flex items-start justify-between gap-3'>
-						{/* ✅ значение показываем только когда закрыто */}
 						<span
 							className={[
 								'text-[14px] leading-none truncate transition-colors duration-150',
@@ -102,7 +109,7 @@ const ModalMagerMenu = ({
 							].join(' ')}
 							style={{ visibility: !open && hasValue ? 'visible' : 'hidden' }}
 						>
-							{local}
+							{shownText}
 						</span>
 
 						<motion.span
@@ -118,7 +125,6 @@ const ModalMagerMenu = ({
 					</div>
 				</motion.button>
 
-				{/* Список */}
 				<AnimatePresence>
 					{open && (
 						<motion.div
@@ -134,24 +140,32 @@ const ModalMagerMenu = ({
 							'
 						>
 							<ul className='flex flex-col gap-[5px] p-[6px] pt-0'>
-								{options.map(opt => (
-									<li key={opt}>
-										<button
-											type='button'
-											onClick={() => select(opt)}
-											className='
-												w-full h-[30px]
-												flex items-center pl-[6px]
-												text-[14px] text-[#343434]
-												border border-[#EDF2F6]
-												hover:bg-[#7188F2] hover:text-white
-												transition-colors cursor-pointer
-											'
-										>
-											{opt}
-										</button>
+								{normalized.length ? (
+									normalized.map(opt => (
+										<li key={opt.id}>
+											<button
+												type='button'
+												onClick={() => select(opt)}
+												className='
+													w-full h-[30px]
+													flex items-center pl-[6px]
+													text-[14px] text-[#343434]
+													border border-[#EDF2F6]
+													hover:bg-[#7188F2] hover:text-white
+													transition-colors cursor-pointer
+												'
+											>
+												{opt.name}
+											</button>
+										</li>
+									))
+								) : (
+									<li>
+										<div className='w-full h-[30px] flex items-center pl-[6px] text-[12px] text-[#6B74A6]'>
+											Нет менеджеров
+										</div>
 									</li>
-								))}
+								)}
 							</ul>
 
 							<div className='px-[6px] pb-[6px]'>

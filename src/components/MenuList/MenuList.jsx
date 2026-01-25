@@ -1,5 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useMemo, useState } from 'react'
+import { useDispatch } from 'react-redux'
+import { logout } from '../../features/auth/authSlice' // путь поправь под твой проект
 
 import AuditIco from '../../assets/svg/audit.svg?react'
 import CalendarIco from '../../assets/svg/calendar.svg?react'
@@ -25,6 +27,7 @@ const submenuVariants = {
 }
 
 const MenuList = ({ open, onClose, embedded = false }) => {
+	const dispatch = useDispatch()
 	const [expanded, setExpanded] = useState({ crm: false, service: false })
 
 	const items = useMemo(
@@ -57,7 +60,11 @@ const MenuList = ({ open, onClose, embedded = false }) => {
 
 	const toggleGroup = id => setExpanded(prev => ({ ...prev, [id]: !prev[id] }))
 
-	// embedded: компонент уже "внутри" выпадашки, поэтому просто рендерим контент
+	const handleLogout = () => {
+		dispatch(logout())
+		onClose?.()
+	}
+
 	if (embedded) {
 		return (
 			<div className='w-full h-full flex flex-col'>
@@ -71,7 +78,6 @@ const MenuList = ({ open, onClose, embedded = false }) => {
 
 						return (
 							<div key={item.id} className='relative'>
-								{/* белая подложка на всю ширину строки/подсписка */}
 								<motion.div
 									className='absolute left-0 right-0 top-0 bottom-0 bg-white z-0'
 									animate={{ opacity: isGroup && isOpen ? 1 : 0 }}
@@ -174,7 +180,7 @@ const MenuList = ({ open, onClose, embedded = false }) => {
 					<button
 						type='button'
 						className='w-[140px] h-[30px] flex items-center justify-center gap-2 px-3 mb-3 rounded-[5px] cursor-pointer text-white hover:bg-[#E7464F] active:bg-[#E7464F]/50 transition-colors'
-						onClick={onClose}
+						onClick={handleLogout}
 					>
 						<ExitIco className='w-[14px] h-[14px]' />
 						<span className='text-[13px]'>Выход</span>
@@ -184,8 +190,6 @@ const MenuList = ({ open, onClose, embedded = false }) => {
 		)
 	}
 
-	// если вдруг где-то используешь старый режим — оставь как хочешь,
-	// но тебе сейчас нужен embedded, поэтому сюда можно вообще не заходить.
 	return open ? null : null
 }
 
