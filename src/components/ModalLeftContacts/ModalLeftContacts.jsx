@@ -19,10 +19,13 @@ const EASE_CLOSE = [0.4, 0, 1, 1]
 const T_ACCORDION_OPEN = { duration: 0.42, ease: EASE_SOFT }
 const T_ACCORDION_CLOSE = { duration: 0.22, ease: EASE_CLOSE }
 
-const T_WRAP = { duration: 0.42, ease: EASE_SOFT }
 const T_ITEM = { duration: 0.36, ease: EASE_SOFT }
 const T_BTN = { duration: 0.34, ease: EASE_SOFT }
 const T_ICON = { duration: 0.35, ease: EASE_SOFT }
+
+// форма: мягко открываем, быстро закрываем (без “пустоты”)
+const T_FORM_IN = { duration: 0.34, ease: EASE_SOFT }
+const T_FORM_OUT = { duration: 0.22, ease: EASE_CLOSE }
 
 const makeEmptyForm = () => ({
 	fio: '',
@@ -31,6 +34,11 @@ const makeEmptyForm = () => ({
 	email: '',
 	role: 'ADMIN',
 })
+
+const makeId = () =>
+	typeof crypto !== 'undefined' && crypto.randomUUID
+		? `user:${crypto.randomUUID()}`
+		: `user:${Date.now()}`
 
 const buildItemsFromCard = card => {
 	const arr = card?.settings?.users
@@ -42,10 +50,9 @@ const buildItemsFromCard = card => {
 		const fio = [firstName, lastName].filter(Boolean).join(' ').trim()
 
 		return {
-			// ✅ стабильный локальный id (чтобы анимация и edit не ломались)
 			id: `user:${idx}:${(u?.role ?? '').trim()}|${firstName.trim()}|${lastName.trim()}|${(u?.phone ?? '').trim()}|${(u?.email ?? '').trim()}`,
 			fio,
-			position: u?.role ?? '', // если у тебя отдельно должность — поменяй на нужное поле
+			position: u?.role ?? '',
 			role: u?.role ?? 'ADMIN',
 			phone: u?.phone ?? '',
 			email: u?.email ?? '',
@@ -111,10 +118,10 @@ const ModalLeftContacts = () => {
 	)
 	const card = useSelector(state => (selectCard ? selectCard(state) : null))
 
-	// ✅ open — из redux UI (как в адресах)
+	// ✅ open — из redux UI
 	const open = useSelector(s => s.cardContacts.open)
 
-	// ✅ ЛОКАЛЬНОЕ СОСТОЯНИЕ (items + форма)
+	// ✅ локальные items + форма
 	const [items, setItems] = useState([])
 	const [adding, setAdding] = useState(false)
 	const [editingId, setEditingId] = useState(null)
@@ -130,7 +137,7 @@ const ModalLeftContacts = () => {
 		[items, editingId],
 	)
 
-	// ✅ 1) при смене card — один раз загружаем users в локальный items
+	// ✅ при смене card — один раз загружаем users
 	useEffect(() => {
 		setItems(buildItemsFromCard(card))
 		setAdding(false)
@@ -138,14 +145,14 @@ const ModalLeftContacts = () => {
 		setForm(makeEmptyForm())
 	}, [card?.id])
 
-	// скролл к форме
+	// ✅ скролл к форме (форма теперь под карточкой)
 	useEffect(() => {
 		if (!open || !adding) return
 		formAnchorRef.current?.scrollIntoView({
 			behavior: 'smooth',
 			block: 'nearest',
 		})
-	}, [open, adding])
+	}, [open, adding, editingId])
 
 	const openAdd = () => {
 		setAdding(true)
@@ -165,7 +172,7 @@ const ModalLeftContacts = () => {
 		})
 	}
 
-	const cancel = () => {
+	const closeForm = () => {
 		setAdding(false)
 		setEditingId(null)
 		setForm(makeEmptyForm())
@@ -185,17 +192,91 @@ const ModalLeftContacts = () => {
 				prev.map(x => (x.id === editingId ? { ...x, ...nextItem } : x)),
 			)
 		} else {
-			const id =
-				typeof crypto !== 'undefined' && crypto.randomUUID
-					? `user:${crypto.randomUUID()}`
-					: `user:${Date.now()}`
-			setItems(prev => [...prev, { id, ...nextItem }])
+			setItems(prev => [...prev, { id: makeId(), ...nextItem }])
 		}
 
-		setAdding(false)
-		setEditingId(null)
-		setForm(makeEmptyForm())
+		// ✅ закрываем без “пустоты”
+		closeForm()
 	}
+
+	// ✅ единый блок формы: вставляем под карточку при edit, иначе в конец при add
+	const FormBlock = (
+		<AnimatePresence initial={false}>
+			{adding && (
+				<motion.div
+					key={isEditing ? `form-edit-${editingId}` : 'form-add'}
+					initial={{ height: 0, opacity: 0 }}
+					animate={{ height: 'auto', opacity: 1, transition: T_FORM_IN }}
+					exit={{ height: 0, opacity: 0, transition: T_FORM_OUT }}
+					className='w-full overflow-hidden'
+					onClick={e => e.stopPropagation()}
+				>
+					<div className='w-full bg-white border border-[#EDF2F6] rounded-[2px] px-[10px] pb-[10px] flex flex-col gap-[8px]'>
+						<div ref={formAnchorRef} />
+
+						<div className='w-full flex items-center justify-between'>
+							<p className='text-[14px] font-bold text-black'>
+								{currentEditingItem
+									? 'Изменение контакта'
+									: 'Добавление контакта'}
+							</p>
+
+							<div className='flex items-center gap-[10px]'>
+								<button
+									type='button'
+									title='Сохранить'
+									onClick={e => {
+										e.stopPropagation()
+										saveLocal()
+									}}
+									className='group rounded-[2px] text-[#EDF2F6] hover:text-[#22B009] active:text-[#22B009]/30 transition-colors ease-in-out'
+								>
+									<YesFormIcon className='w-5 h-5 [&_.bg]:fill-current [&_.check]:stroke-[#22B009] group-hover:[&_.check]:stroke-white transition-colors ease-in-out cursor-pointer' />
+								</button>
+
+								<button
+									type='button'
+									title='Отмена'
+									onClick={e => {
+										e.stopPropagation()
+										closeForm()
+									}}
+									className='group rounded-[2px] text-[#EDF2F6] hover:text-[#E7464F] active:text-[#E7464F]/30 transition-colors ease-in-out'
+								>
+									<NoFormIcon className='w-5 h-5 [&_.bg]:fill-current [&_.cross]:fill-red-500 group-hover:[&_.cross]:fill-white transition-colors ease-in-out cursor-pointer' />
+								</button>
+							</div>
+						</div>
+
+						<FloatingInput
+							label='ФИО'
+							value={form.fio}
+							onChange={v => setForm(s => ({ ...s, fio: v }))}
+							rightIcon={<EditIcon />}
+						/>
+						<FloatingInput
+							label='Должность'
+							value={form.position}
+							onChange={v => setForm(s => ({ ...s, position: v }))}
+							rightIcon={<EditIcon />}
+						/>
+						<FloatingInput
+							label='Телефон'
+							value={form.phone}
+							onChange={v => setForm(s => ({ ...s, phone: v }))}
+							rightIcon={<EditIcon />}
+						/>
+						<FloatingInput
+							label='Почта'
+							value={form.email}
+							onChange={v => setForm(s => ({ ...s, email: v }))}
+							rightIcon={<EditIcon />}
+						/>
+					</div>
+				</motion.div>
+			)}
+		</AnimatePresence>
+	)
 
 	return (
 		<div className='w-full flex flex-col rounded-[2px]'>
@@ -248,37 +329,42 @@ const ModalLeftContacts = () => {
 					>
 						<div className={clip ? 'overflow-hidden' : 'overflow-visible'}>
 							<div className='w-full flex flex-col gap-[5px] mt-[5px] px-[5px]'>
-								{/* СПИСОК КАРТОЧЕК */}
+								{/* СПИСОК КАРТОЧЕК + форма под редактируемой */}
 								{items.length > 0 && (
 									<div className='w-full flex flex-col gap-[5px]'>
 										<AnimatePresence initial={false}>
 											{items.map(it => {
-												const isThisEditing = it.id === editingId
+												const isThisEditing = adding && it.id === editingId
 
 												return (
-													<motion.div
+													<div
 														key={it.id}
-														initial={{ opacity: 0, y: -3 }}
-														animate={{
-															opacity: isThisEditing ? 0.35 : 1,
-															y: 0,
-														}}
-														exit={{ opacity: 0, y: -3 }}
-														transition={T_ITEM}
-														style={
-															isThisEditing
-																? { pointerEvents: 'none' }
-																: undefined
-														}
+														className='w-full flex flex-col gap-[5px]'
 													>
-														<ModalLeftContactsCard
-															item={it}
-															onEdit={openEdit}
-														/>
-													</motion.div>
+														<motion.div
+															initial={{ opacity: 0, y: -3 }}
+															animate={{
+																opacity: isThisEditing ? 0.35 : 1,
+																y: 0,
+															}}
+															exit={{ opacity: 0, y: -3 }}
+															transition={T_ITEM}
+														>
+															<ModalLeftContactsCard
+																item={it}
+																onEdit={openEdit}
+															/>
+														</motion.div>
+
+														{/* ✅ форма появляется прямо под карточкой */}
+														{isThisEditing && FormBlock}
+													</div>
 												)
 											})}
 										</AnimatePresence>
+
+										{/* ✅ add-форма если НЕ редактируем конкретную карточку */}
+										{adding && !isEditing && FormBlock}
 									</div>
 								)}
 
@@ -288,90 +374,11 @@ const ModalLeftContacts = () => {
 									</div>
 								)}
 
-								{/* ФОРМА */}
-								<AnimatePresence initial={false} mode='popLayout'>
-									{adding && (
-										<motion.div
-											key='formWrap'
-											initial={{ opacity: 0, y: -6 }}
-											animate={{ opacity: 1, y: 0 }}
-											exit={{ opacity: 0, y: -6 }}
-											transition={T_WRAP}
-											className='w-full'
-											onClick={e => e.stopPropagation()}
-										>
-											<div className='w-full overflow-hidden'>
-												<div className='w-full bg-white border border-[#EDF2F6] rounded-[2px] px-[10px] pb-[10px] flex flex-col gap-[8px]'>
-													<div ref={formAnchorRef} />
-
-													<div className='w-full flex items-center justify-between'>
-														<p className='text-[14px] font-bold text-black'>
-															{currentEditingItem
-																? 'Изменение контакта'
-																: 'Добавление контакта'}
-														</p>
-
-														<div className='flex items-center gap-[10px]'>
-															<button
-																type='button'
-																title='Сохранить'
-																onClick={e => {
-																	e.stopPropagation()
-																	saveLocal()
-																}}
-																className='group rounded-[2px] text-[#EDF2F6] hover:text-[#22B009] active:text-[#22B009]/30 transition-colors ease-in-out'
-															>
-																<YesFormIcon className='w-5 h-5 [&_.bg]:fill-current [&_.check]:stroke-[#22B009] group-hover:[&_.check]:stroke-white transition-colors ease-in-out cursor-pointer' />
-															</button>
-
-															<button
-																type='button'
-																title='Отмена'
-																onClick={e => {
-																	e.stopPropagation()
-																	cancel()
-																}}
-																className='group rounded-[2px] text-[#EDF2F6] hover:text-[#E7464F] active:text-[#E7464F]/30 transition-colors ease-in-out'
-															>
-																<NoFormIcon className='w-5 h-5 [&_.bg]:fill-current [&_.cross]:fill-red-500 group-hover:[&_.cross]:fill-white transition-colors ease-in-out cursor-pointer' />
-															</button>
-														</div>
-													</div>
-
-													<FloatingInput
-														label='ФИО'
-														value={form.fio}
-														onChange={v => setForm(s => ({ ...s, fio: v }))}
-														rightIcon={<EditIcon />}
-													/>
-													<FloatingInput
-														label='Должность'
-														value={form.position}
-														onChange={v =>
-															setForm(s => ({ ...s, position: v }))
-														}
-														rightIcon={<EditIcon />}
-													/>
-													<FloatingInput
-														label='Телефон'
-														value={form.phone}
-														onChange={v => setForm(s => ({ ...s, phone: v }))}
-														rightIcon={<EditIcon />}
-													/>
-													<FloatingInput
-														label='Почта'
-														value={form.email}
-														onChange={v => setForm(s => ({ ...s, email: v }))}
-														rightIcon={<EditIcon />}
-													/>
-												</div>
-											</div>
-										</motion.div>
-									)}
-								</AnimatePresence>
+								{/* если список пуст — форма add показывается тут */}
+								{items.length === 0 && adding && FormBlock}
 
 								{/* КНОПКА ДОБАВИТЬ */}
-								<AnimatePresence initial={false} mode='popLayout'>
+								<AnimatePresence initial={false}>
 									{!adding && (
 										<motion.button
 											key='addBtn'

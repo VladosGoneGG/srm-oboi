@@ -146,10 +146,10 @@ const TaxSelect = ({ label, value, options, onChange, rightIcon }) => {
 												setOpen(false)
 											}}
 											className={[
-												'w-full h-[30px] px-[10px] flex items-center text-[12px] text-left',
+												'w-full h-[30px] px-[10px] flex items-center text-[18px] text-left',
 												'transition-colors ease-in-out cursor-pointer',
 												isActive
-													? 'bg-[#EDF2F6] text-black'
+													? 'bg-[#EDF2F6] text-black '
 													: 'bg-white text-black hover:bg-[#EDF2F6] hover:text-black',
 											].join(' ')}
 										>

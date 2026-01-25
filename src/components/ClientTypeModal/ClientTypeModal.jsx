@@ -12,7 +12,6 @@ const ClientTypeModal = ({
 	],
 	value,
 	onChange,
-	placeholder = 'Не выбран',
 	label = 'Тип клиента',
 	widthClass = 'w-[150px]',
 	heightClass = 'h-[55px]',
@@ -37,11 +36,12 @@ const ClientTypeModal = ({
 		setOpen(false)
 	}
 
-	const shownValue = value || placeholder
+	const hasValue = (value ?? '').trim().length > 0
+	// ✅ если открыто — скрываем выбранное значение
+	const shownValue = !open && hasValue ? value : ''
 
 	return (
 		<div ref={rootRef} className={`relative ${widthClass}`}>
-			{/* ✅ общая обёртка для единой тени */}
 			<div className={open ? 'shadow-custom rounded-[5px]' : ''}>
 				<motion.button
 					type='button'
@@ -67,8 +67,9 @@ const ClientTypeModal = ({
 							'text-[8px]',
 							open ? 'bg-transparent font-bold' : 'bg-white',
 						].join(' ')}
+						initial={false}
 						animate={{
-							top: open ? 8 : -6,
+							top: open ? 8 : -7,
 							scale: open ? 1.75 : 1,
 						}}
 						transition={{ duration: 0.16, ease: 'easeInOut' }}

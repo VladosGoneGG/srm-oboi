@@ -21,10 +21,13 @@ const EASE_CLOSE = [0.4, 0, 1, 1]
 const T_ACCORDION_OPEN = { duration: 0.42, ease: EASE_SOFT }
 const T_ACCORDION_CLOSE = { duration: 0.22, ease: EASE_CLOSE }
 
-const T_WRAP = { duration: 0.42, ease: EASE_SOFT }
 const T_ITEM = { duration: 0.36, ease: EASE_SOFT }
 const T_BTN = { duration: 0.34, ease: EASE_SOFT }
 const T_ICON = { duration: 0.35, ease: EASE_SOFT }
+
+// форма: мягко открываем, быстро закрываем (без пустоты)
+const T_FORM_IN = { duration: 0.34, ease: EASE_SOFT }
+const T_FORM_OUT = { duration: 0.22, ease: EASE_CLOSE }
 
 const makeEmptyForm = () => ({
 	city: '',
@@ -40,7 +43,6 @@ const buildItemsFromCard = card => {
 	if (!Array.isArray(arr)) return []
 
 	return arr.map((a, idx) => ({
-		// ✅ стабильный локальный id
 		id: `addr:${idx}:${(a?.city ?? '').trim()}|${(a?.street ?? '').trim()}|${(a?.building ?? '').trim()}|${(a?.comment ?? '').trim()}`,
 		city: a?.city ?? '',
 		district: '',
@@ -127,20 +129,16 @@ const PillBtn = ({ active, onClick, pillId, children }) => {
 const ModalLeftAdres = () => {
 	const dispatch = useDispatch()
 
-	// ✅ cardId из модалки
 	const cardId = useSelector(s => s.cardModal.cardId)
 
-	// ✅ card из RTKQ cache
 	const selectCard = useMemo(
 		() => (cardId != null ? makeSelectCardById(cardId) : null),
 		[cardId],
 	)
 	const card = useSelector(state => (selectCard ? selectCard(state) : null))
 
-	// accordion open — из redux UI
 	const open = useSelector(s => s.cardAddresses.open)
 
-	// ✅ ЛОКАЛЬНОЕ СОСТОЯНИЕ (items + форма)
 	const [items, setItems] = useState([])
 	const [adding, setAdding] = useState(false)
 	const [editingId, setEditingId] = useState(null)
@@ -158,25 +156,22 @@ const ModalLeftAdres = () => {
 		[items, editingId],
 	)
 
-	// ✅ 1) при смене card — один раз загружаем addresses в локальный items
-	// (не каждый ререндер, без hydrateFromCard)
 	useEffect(() => {
 		setItems(buildItemsFromCard(card))
-		// сброс формы при переключении карточки
 		setAdding(false)
 		setEditingId(null)
 		setPlaceTypeLocal('salon')
 		setForm(makeEmptyForm())
-	}, [card?.id]) // важно: только когда реально поменяли карточку
+	}, [card?.id])
 
-	// скролл к форме
+	// ✅ скролл к форме (теперь форма появляется под карточкой — будет ровно туда)
 	useEffect(() => {
 		if (!open || !adding) return
 		formAnchorRef.current?.scrollIntoView({
 			behavior: 'smooth',
 			block: 'nearest',
 		})
-	}, [open, adding])
+	}, [open, adding, editingId])
 
 	const openAdd = () => {
 		setAdding(true)
@@ -199,7 +194,7 @@ const ModalLeftAdres = () => {
 		})
 	}
 
-	const cancel = () => {
+	const closeForm = () => {
 		setAdding(false)
 		setEditingId(null)
 		setPlaceTypeLocal('salon')
@@ -207,7 +202,6 @@ const ModalLeftAdres = () => {
 	}
 
 	const saveLocal = () => {
-		// собираем новый item из формы
 		const nextItem = {
 			city: form.city ?? '',
 			district: form.district ?? '',
@@ -230,12 +224,123 @@ const ModalLeftAdres = () => {
 			setItems(prev => [...prev, { id, ...nextItem }])
 		}
 
-		// закрываем форму
-		setAdding(false)
-		setEditingId(null)
-		setPlaceTypeLocal('salon')
-		setForm(makeEmptyForm())
+		// ✅ закрываем — exit анимация отработает без “пустоты”
+		closeForm()
 	}
+
+	// ✅ единый рендер формы (вставляем под карточку или в конец при add)
+	const FormBlock = (
+		<AnimatePresence initial={false}>
+			{adding && (
+				<motion.div
+					key={isEditing ? `form-edit-${editingId}` : 'form-add'}
+					initial={{ height: 0, opacity: 0 }}
+					animate={{ height: 'auto', opacity: 1, transition: T_FORM_IN }}
+					exit={{ height: 0, opacity: 0, transition: T_FORM_OUT }}
+					className='w-full overflow-hidden'
+					onClick={e => e.stopPropagation()}
+				>
+					<div className='w-full bg-white border border-[#EDF2F6] rounded-[2px] px-[10px] pb-[10px] flex flex-col gap-[8px]'>
+						<div ref={formAnchorRef} />
+
+						<div className='w-full flex items-center justify-between'>
+							<p className='text-[14px] font-bold text-black'>
+								{currentEditingItem ? 'Изменение адреса' : 'Добавление адреса'}
+							</p>
+
+							<div className='flex items-center gap-[10px]'>
+								<button
+									type='button'
+									title='Сохранить'
+									onClick={e => {
+										e.stopPropagation()
+										saveLocal()
+									}}
+									className='group rounded-[2px] text-[#EDF2F6] hover:text-[#22B009] active:text-[#22B009]/30 transition-colors ease-in-out'
+								>
+									<YesFormIcon className='w-5 h-5 [&_.bg]:fill-current [&_.check]:stroke-[#22B009] group-hover:[&_.check]:stroke-white transition-colors ease-in-out cursor-pointer' />
+								</button>
+
+								<button
+									type='button'
+									title='Отмена'
+									onClick={e => {
+										e.stopPropagation()
+										closeForm()
+									}}
+									className='group rounded-[2px] text-[#EDF2F6] hover:text-[#E7464F] active:text-[#E7464F]/30 transition-colors ease-in-out'
+								>
+									<NoFormIcon className='w-5 h-5 [&_.bg]:fill-current [&_.cross]:fill-red-500 group-hover:[&_.cross]:fill-white transition-colors ease-in-out cursor-pointer' />
+								</button>
+							</div>
+						</div>
+
+						<div className='w-full bg-[#F4F7FB] border border-[#EDF2F6] rounded-[2px]'>
+							<div className='w-full grid grid-cols-2 gap-[4px] p-[2px]'>
+								<PillBtn
+									active={placeType === 'salon'}
+									onClick={() => setPlaceTypeLocal('salon')}
+									pillId={pillId}
+								>
+									<SalonIcon />
+									Салон
+								</PillBtn>
+
+								<PillBtn
+									active={placeType === 'warehouse'}
+									onClick={() => setPlaceTypeLocal('warehouse')}
+									pillId={pillId}
+								>
+									<SkladIcon />
+									Склад
+								</PillBtn>
+							</div>
+						</div>
+
+						<FloatingInput
+							label='Город'
+							value={form.city}
+							onChange={v => setForm(s => ({ ...s, city: v }))}
+						/>
+						<FloatingInput
+							label='Округ'
+							value={form.district}
+							onChange={v => setForm(s => ({ ...s, district: v }))}
+						/>
+						<FloatingInput
+							label='Адрес'
+							value={form.address}
+							onChange={v => setForm(s => ({ ...s, address: v }))}
+						/>
+						<FloatingInput
+							label='Расположение'
+							value={form.location}
+							onChange={v => setForm(s => ({ ...s, location: v }))}
+						/>
+
+						<div className='flex justify-center items-center truncate text-[10px] gap-[5px]'>
+							Адрес входит в состав Московской области
+							<DocCheckbox
+								checked={form.inMoscowRegion}
+								onToggle={() =>
+									setForm(s => ({
+										...s,
+										inMoscowRegion: !s.inMoscowRegion,
+									}))
+								}
+							/>
+						</div>
+
+						<FloatingInput
+							label='Описание проезда'
+							value={form.driveInfo}
+							onChange={v => setForm(s => ({ ...s, driveInfo: v }))}
+						/>
+					</div>
+				</motion.div>
+			)}
+		</AnimatePresence>
+	)
 
 	return (
 		<div className='w-full flex flex-col rounded-[2px]'>
@@ -288,34 +393,39 @@ const ModalLeftAdres = () => {
 					>
 						<div className={clip ? 'overflow-hidden' : 'overflow-visible'}>
 							<div className='w-full flex flex-col gap-[5px] mt-[5px] px-[5px]'>
-								{/* СПИСОК КАРТОЧЕК */}
+								{/* СПИСОК КАРТОЧЕК + форма ПОД редактируемой */}
 								{items.length > 0 && (
 									<div className='w-full flex flex-col gap-[5px]'>
 										<AnimatePresence initial={false}>
 											{items.map(it => {
-												const isThisEditing = it.id === editingId
+												const isThisEditing = adding && it.id === editingId
 
 												return (
-													<motion.div
+													<div
 														key={it.id}
-														initial={{ opacity: 0, y: -3 }}
-														animate={{
-															opacity: isThisEditing ? 0.35 : 1,
-															y: 0,
-														}}
-														exit={{ opacity: 0, y: -3 }}
-														transition={T_ITEM}
-														style={
-															isThisEditing
-																? { pointerEvents: 'none' }
-																: undefined
-														}
+														className='w-full flex flex-col gap-[5px]'
 													>
-														<ModalLeftAdresCard item={it} onEdit={openEdit} />
-													</motion.div>
+														<motion.div
+															initial={{ opacity: 0, y: -3 }}
+															animate={{
+																opacity: isThisEditing ? 0.35 : 1, // ✅ видно какую редактируем
+																y: 0,
+															}}
+															exit={{ opacity: 0, y: -3 }}
+															transition={T_ITEM}
+														>
+															<ModalLeftAdresCard item={it} onEdit={openEdit} />
+														</motion.div>
+
+														{/* ✅ форма появляется прямо под карточкой */}
+														{isThisEditing && FormBlock}
+													</div>
 												)
 											})}
 										</AnimatePresence>
+
+										{/* ✅ add-форма если НЕ редактируем конкретную карточку */}
+										{adding && !isEditing && FormBlock}
 									</div>
 								)}
 
@@ -325,132 +435,11 @@ const ModalLeftAdres = () => {
 									</div>
 								)}
 
-								{/* ФОРМА */}
-								<AnimatePresence initial={false} mode='popLayout'>
-									{adding && (
-										<motion.div
-											key='formWrap'
-											initial={{ opacity: 0, y: -6 }}
-											animate={{ opacity: 1, y: 0 }}
-											exit={{ opacity: 0, y: -6 }}
-											transition={T_WRAP}
-											className='w-full'
-											onClick={e => e.stopPropagation()}
-										>
-											<div className='w-full overflow-hidden'>
-												<div className='w-full bg-white border border-[#EDF2F6] rounded-[2px] px-[10px] pb-[10px] flex flex-col gap-[8px]'>
-													<div ref={formAnchorRef} />
-
-													<div className='w-full flex items-center justify-between'>
-														<p className='text-[14px] font-bold text-black'>
-															{currentEditingItem
-																? 'Изменение адреса'
-																: 'Добавление адреса'}
-														</p>
-
-														<div className='flex items-center gap-[10px]'>
-															<button
-																type='button'
-																title='Сохранить'
-																onClick={e => {
-																	e.stopPropagation()
-																	saveLocal()
-																}}
-																className='group rounded-[2px] text-[#EDF2F6] hover:text-[#22B009] active:text-[#22B009]/30 transition-colors ease-in-out'
-															>
-																<YesFormIcon className='w-5 h-5 [&_.bg]:fill-current [&_.check]:stroke-[#22B009] group-hover:[&_.check]:stroke-white transition-colors ease-in-out cursor-pointer' />
-															</button>
-
-															<button
-																type='button'
-																title='Отмена'
-																onClick={e => {
-																	e.stopPropagation()
-																	cancel()
-																}}
-																className='group rounded-[2px] text-[#EDF2F6] hover:text-[#E7464F] active:text-[#E7464F]/30 transition-colors ease-in-out'
-															>
-																<NoFormIcon className='w-5 h-5 [&_.bg]:fill-current [&_.cross]:fill-red-500 group-hover:[&_.cross]:fill-white transition-colors ease-in-out cursor-pointer' />
-															</button>
-														</div>
-													</div>
-
-													{/* Пилюля */}
-													<div className='w-full bg-[#F4F7FB] border border-[#EDF2F6] rounded-[2px]'>
-														<div className='w-full grid grid-cols-2 gap-[4px] p-[2px]'>
-															<PillBtn
-																active={placeType === 'salon'}
-																onClick={() => setPlaceTypeLocal('salon')}
-																pillId={pillId}
-															>
-																<SalonIcon />
-																Салон
-															</PillBtn>
-
-															<PillBtn
-																active={placeType === 'warehouse'}
-																onClick={() => setPlaceTypeLocal('warehouse')}
-																pillId={pillId}
-															>
-																<SkladIcon />
-																Склад
-															</PillBtn>
-														</div>
-													</div>
-
-													<FloatingInput
-														label='Город'
-														value={form.city}
-														onChange={v => setForm(s => ({ ...s, city: v }))}
-													/>
-													<FloatingInput
-														label='Округ'
-														value={form.district}
-														onChange={v =>
-															setForm(s => ({ ...s, district: v }))
-														}
-													/>
-													<FloatingInput
-														label='Адрес'
-														value={form.address}
-														onChange={v => setForm(s => ({ ...s, address: v }))}
-													/>
-													<FloatingInput
-														label='Расположение'
-														value={form.location}
-														onChange={v =>
-															setForm(s => ({ ...s, location: v }))
-														}
-													/>
-
-													<div className='flex justify-center items-center truncate text-[10px] gap-[5px]'>
-														Адрес входит в состав Московской области
-														<DocCheckbox
-															checked={form.inMoscowRegion}
-															onToggle={() =>
-																setForm(s => ({
-																	...s,
-																	inMoscowRegion: !s.inMoscowRegion,
-																}))
-															}
-														/>
-													</div>
-
-													<FloatingInput
-														label='Описание проезда'
-														value={form.driveInfo}
-														onChange={v =>
-															setForm(s => ({ ...s, driveInfo: v }))
-														}
-													/>
-												</div>
-											</div>
-										</motion.div>
-									)}
-								</AnimatePresence>
+								{/* если список пуст — форма add показывается тут */}
+								{items.length === 0 && adding && FormBlock}
 
 								{/* КНОПКА ДОБАВИТЬ */}
-								<AnimatePresence initial={false} mode='popLayout'>
+								<AnimatePresence initial={false}>
 									{!adding && (
 										<motion.button
 											key='addBtn'

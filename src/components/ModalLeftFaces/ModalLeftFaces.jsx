@@ -31,10 +31,13 @@ const EASE_CLOSE = [0.4, 0, 1, 1]
 const T_ACCORDION_OPEN = { duration: 0.42, ease: EASE_SOFT }
 const T_ACCORDION_CLOSE = { duration: 0.22, ease: EASE_CLOSE }
 
-const T_WRAP = { duration: 0.42, ease: EASE_SOFT }
 const T_ITEM = { duration: 0.36, ease: EASE_SOFT }
 const T_BTN = { duration: 0.34, ease: EASE_SOFT }
 const T_ICON = { duration: 0.35, ease: EASE_SOFT }
+
+// форма: мягко открываем, быстро закрываем (без “пустоты”)
+const T_FORM_IN = { duration: 0.34, ease: EASE_SOFT }
+const T_FORM_OUT = { duration: 0.22, ease: EASE_CLOSE }
 
 const makeId = () =>
 	typeof crypto !== 'undefined' && crypto.randomUUID
@@ -46,7 +49,6 @@ const buildItemsFromCard = card => {
 	if (!Array.isArray(arr)) return []
 
 	return arr.map((c, idx) => ({
-		// ✅ стабильный локальный id
 		id: `cg:${idx}:${(c?.uid ?? '').trim()}|${(c?.name ?? '').trim()}|${(c?.inn ?? '').trim()}|${(c?.kpp ?? '').trim()}`,
 		uid: c?.uid ?? '',
 		name: c?.name ?? '',
@@ -108,16 +110,13 @@ const ModalLeftFaces = () => {
 	const open = useSelector(s => s.cardFaces.open)
 
 	const [adding, setAdding] = useState(false)
-
-	// ✅ items локальные (первый рабочий вариант)
 	const [items, setItems] = useState([])
 	const [editingId, setEditingId] = useState(null)
 
 	const [form, setForm] = useState(emptyForm)
-	const [clip, setClip] = useState(true)
 	const formAnchorRef = useRef(null)
+	const [clip, setClip] = useState(true)
 
-	const pendingReturnRef = useRef(false)
 	const isEditing = editingId != null
 
 	// ✅ cardId из модалки + нормализация
@@ -135,7 +134,7 @@ const ModalLeftFaces = () => {
 	)
 	const card = useSelector(state => (selectCard ? selectCard(state) : null))
 
-	// ✅ 1) при смене card — один раз загружаем contragents в локальный items
+	// ✅ при смене card — один раз загружаем contragents в локальный items
 	useEffect(() => {
 		setItems(buildItemsFromCard(card))
 		setAdding(false)
@@ -146,7 +145,6 @@ const ModalLeftFaces = () => {
 	// ✅ при закрытии аккордеона — сброс UI
 	useEffect(() => {
 		if (open) return
-		pendingReturnRef.current = false
 		setAdding(false)
 		setEditingId(null)
 		setForm(emptyForm)
@@ -155,24 +153,13 @@ const ModalLeftFaces = () => {
 	// скролл к форме
 	useEffect(() => {
 		if (!open || !adding) return
-		const el = formAnchorRef.current
-		if (!el) return
-
-		const raf1 = requestAnimationFrame(() => {
-			const raf2 = requestAnimationFrame(() => {
-				try {
-					el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-				} catch {
-					el.scrollIntoView()
-				}
-			})
-			return () => cancelAnimationFrame(raf2)
+		formAnchorRef.current?.scrollIntoView({
+			behavior: 'smooth',
+			block: 'nearest',
 		})
-		return () => cancelAnimationFrame(raf1)
-	}, [open, adding])
+	}, [open, adding, editingId])
 
 	const startAdd = () => {
-		pendingReturnRef.current = false
 		setEditingId(null)
 		setForm(emptyForm)
 		setAdding(true)
@@ -180,7 +167,6 @@ const ModalLeftFaces = () => {
 
 	const startEdit = item => {
 		if (!item) return
-		pendingReturnRef.current = false
 		setEditingId(item.id)
 		setForm({
 			name: item.name ?? '',
@@ -190,9 +176,10 @@ const ModalLeftFaces = () => {
 		setAdding(true)
 	}
 
-	const cancelForm = () => {
-		pendingReturnRef.current = true
+	const closeForm = () => {
 		setAdding(false)
+		setEditingId(null)
+		setForm(emptyForm)
 	}
 
 	const saveForm = () => {
@@ -223,9 +210,83 @@ const ModalLeftFaces = () => {
 			])
 		}
 
-		pendingReturnRef.current = true
-		setAdding(false)
+		// ✅ закрываем без “пустоты”
+		closeForm()
 	}
+
+	// ✅ единый блок формы: под карточкой при edit, в конец при add
+	const FormBlock = (
+		<AnimatePresence initial={false}>
+			{adding && (
+				<motion.div
+					key={isEditing ? `form-edit-${editingId}` : 'form-add'}
+					initial={{ height: 0, opacity: 0 }}
+					animate={{ height: 'auto', opacity: 1, transition: T_FORM_IN }}
+					exit={{ height: 0, opacity: 0, transition: T_FORM_OUT }}
+					className='w-full overflow-hidden'
+					onClick={e => e.stopPropagation()}
+				>
+					<div className='w-full bg-white border border-[#EDF2F6] rounded-[2px] px-[10px] pb-[10px] flex flex-col gap-[8px]'>
+						<div ref={formAnchorRef} />
+
+						<div className='w-full flex items-center justify-between'>
+							<p className='text-[12px] font-bold text-black'>
+								{isEditing ? 'Изменение юр.лица' : 'Добавление юр.лица'}
+							</p>
+
+							<div className='flex items-center gap-[10px]'>
+								<button
+									type='button'
+									title='Сохранить'
+									onClick={e => {
+										e.stopPropagation()
+										saveForm()
+									}}
+									className='group rounded-[2px] text-[#EDF2F6] hover:text-[#22B009] active:text-[#22B009]/30 transition-colors ease-in-out'
+								>
+									<YesFormIcon className='w-5 h-5 [&_.bg]:fill-current [&_.check]:stroke-[#22B009] group-hover:[&_.check]:stroke-white transition-colors ease-in-out cursor-pointer' />
+								</button>
+
+								<button
+									type='button'
+									title='Отмена'
+									onClick={e => {
+										e.stopPropagation()
+										closeForm()
+									}}
+									className='group rounded-[2px] text-[#EDF2F6] hover:text-[#E7464F] active:text-[#E7464F]/30 transition-colors ease-in-out'
+								>
+									<NoFormIcon className='w-5 h-5 [&_.bg]:fill-current [&_.cross]:fill-red-500 group-hover:[&_.cross]:fill-white transition-colors ease-in-out cursor-pointer' />
+								</button>
+							</div>
+						</div>
+
+						<FloatingInput
+							label='Название'
+							value={form.name}
+							onChange={v => setForm(s => ({ ...s, name: v }))}
+							rightIcon={<EditIcon />}
+						/>
+
+						<FloatingInput
+							label='ИНН'
+							value={form.inn}
+							onChange={v => setForm(s => ({ ...s, inn: v }))}
+							rightIcon={<EditIcon />}
+						/>
+
+						<TaxSelect
+							label='Налогообложение'
+							value={form.taxSystem}
+							options={TAX_OPTIONS}
+							onChange={v => setForm(s => ({ ...s, taxSystem: v }))}
+							rightIcon={<MediF />}
+						/>
+					</div>
+				</motion.div>
+			)}
+		</AnimatePresence>
+	)
 
 	return (
 		<div className='w-full flex flex-col rounded-[2px]'>
@@ -281,132 +342,59 @@ const ModalLeftFaces = () => {
 					>
 						<div className={clip ? 'overflow-hidden' : 'overflow-visible'}>
 							<div className='w-full flex flex-col gap-[5px] mt-[5px] px-[5px]'>
-								{/* КАРТОЧКИ */}
+								{/* КАРТОЧКИ + форма под редактируемой */}
 								{items.length > 0 && (
-									<motion.div layout className='w-full flex flex-col gap-[5px]'>
-										<AnimatePresence initial={false} mode='popLayout'>
+									<div className='w-full flex flex-col gap-[5px]'>
+										<AnimatePresence initial={false}>
 											{items.map(it => {
-												const isThisEditing = it.id === editingId
+												const isThisEditing = adding && it.id === editingId
 
 												return (
-													<motion.div
+													<div
 														key={it.id}
-														initial={{ opacity: 0, y: -3 }}
-														animate={{
-															opacity: isThisEditing ? 0.35 : 1,
-															y: 0,
-														}}
-														exit={{ opacity: 0, y: -3 }}
-														transition={T_ITEM}
-														style={
-															isThisEditing
-																? { pointerEvents: 'none' }
-																: undefined
-														}
+														className='w-full flex flex-col gap-[5px]'
 													>
-														<ModalLeftFacesCard item={it} onEdit={startEdit} />
-													</motion.div>
+														<motion.div
+															initial={{ opacity: 0, y: -3 }}
+															animate={{
+																opacity: isThisEditing ? 0.35 : 1,
+																y: 0,
+															}}
+															exit={{ opacity: 0, y: -3 }}
+															transition={T_ITEM}
+														>
+															<ModalLeftFacesCard
+																item={it}
+																onEdit={startEdit}
+															/>
+														</motion.div>
+
+														{/* ✅ форма прямо под карточкой */}
+														{isThisEditing && FormBlock}
+													</div>
 												)
 											})}
 										</AnimatePresence>
-									</motion.div>
+
+										{/* ✅ add-форма если НЕ редактируем конкретную карточку */}
+										{adding && !isEditing && FormBlock}
+									</div>
 								)}
 
-								{/* ФОРМА */}
-								<AnimatePresence
-									initial={false}
-									mode='popLayout'
-									onExitComplete={() => {
-										if (pendingReturnRef.current) {
-											pendingReturnRef.current = false
-											setEditingId(null)
-										}
-									}}
-								>
-									{adding && (
-										<motion.div
-											key='faces-form'
-											layout
-											initial={{ opacity: 0, y: -6 }}
-											animate={{ opacity: 1, y: 0 }}
-											exit={{ opacity: 0, y: -6 }}
-											transition={T_WRAP}
-											className='w-full'
-											onClick={e => e.stopPropagation()}
-										>
-											<div className='w-full overflow-hidden'>
-												<div className='w-full bg-white border border-[#EDF2F6] rounded-[2px] px-[10px] pb-[10px] flex flex-col gap-[8px]'>
-													<div ref={formAnchorRef} />
+								{items.length === 0 && !adding && (
+									<div className='w-full h-[30px] flex items-center justify-center text-[12px] text-black/50'>
+										Юр. лиц нет
+									</div>
+								)}
 
-													<div className='w-full flex items-center justify-between'>
-														<p className='text-[12px] font-bold text-black'>
-															{isEditing
-																? 'Изменение юр.лица'
-																: 'Добавление юр.лица'}
-														</p>
-
-														<div className='flex items-center gap-[10px]'>
-															<button
-																type='button'
-																title='Сохранить'
-																onClick={e => {
-																	e.stopPropagation()
-																	saveForm()
-																}}
-																className='group rounded-[2px] text-[#EDF2F6] hover:text-[#22B009] active:text-[#22B009]/30 transition-colors ease-in-out'
-															>
-																<YesFormIcon className='w-5 h-5 [&_.bg]:fill-current [&_.check]:stroke-[#22B009] group-hover:[&_.check]:stroke-white transition-colors ease-in-out cursor-pointer' />
-															</button>
-
-															<button
-																type='button'
-																title='Отмена'
-																onClick={e => {
-																	e.stopPropagation()
-																	cancelForm()
-																}}
-																className='group rounded-[2px] text-[#EDF2F6] hover:text-[#E7464F] active:text-[#E7464F]/30 transition-colors ease-in-out'
-															>
-																<NoFormIcon className='w-5 h-5 [&_.bg]:fill-current [&_.cross]:fill-red-500 group-hover:[&_.cross]:fill-white transition-colors ease-in-out cursor-pointer' />
-															</button>
-														</div>
-													</div>
-
-													<FloatingInput
-														label='Название'
-														value={form.name}
-														onChange={v => setForm(s => ({ ...s, name: v }))}
-														rightIcon={<EditIcon />}
-													/>
-
-													<FloatingInput
-														label='ИНН'
-														value={form.inn}
-														onChange={v => setForm(s => ({ ...s, inn: v }))}
-														rightIcon={<EditIcon />}
-													/>
-
-													<TaxSelect
-														label='Налогообложение'
-														value={form.taxSystem}
-														options={TAX_OPTIONS}
-														onChange={v =>
-															setForm(s => ({ ...s, taxSystem: v }))
-														}
-														rightIcon={<MediF />}
-													/>
-												</div>
-											</div>
-										</motion.div>
-									)}
-								</AnimatePresence>
+								{/* если список пуст — форма add показывается тут */}
+								{items.length === 0 && adding && FormBlock}
 
 								{/* КНОПКА ДОБАВИТЬ */}
-								<AnimatePresence initial={false} mode='popLayout'>
+								<AnimatePresence initial={false}>
 									{!adding && (
 										<motion.button
 											key='addBtn'
-											layout
 											type='button'
 											initial={{ opacity: 0, y: -2 }}
 											animate={{ opacity: 1, y: 0 }}
