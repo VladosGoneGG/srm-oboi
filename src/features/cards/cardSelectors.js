@@ -28,3 +28,41 @@ export const makeSelectCardById = id =>
 		const normId = typeof id === 'string' ? Number(id) : id
 		return cards.find(c => c.id === normId) ?? null
 	})
+
+// ✅ фильтры из стора
+export const selectCardsFilters = s => s.cardsFilters
+
+// ✅ менеджеры, которые реально встречаются в карточках (берём typeManager)
+export const selectManagersFromCards = createSelector(selectAllCards, cards => {
+	const set = new Set()
+
+	for (const c of cards) {
+		const name = String(c?.typeManager ?? c?.managerName ?? '').trim()
+		if (!name) continue
+		set.add(name)
+	}
+
+	return Array.from(set).sort((a, b) => a.localeCompare(b))
+})
+
+// ✅ отфильтрованные/отсортированные карточки
+export const selectFilteredSortedCards = createSelector(
+	[selectAllCards, selectCardsFilters],
+	(cards, f) => {
+		let res = cards
+
+		// 🧾 Тип клиента
+		if (f.clientType) {
+			res = res.filter(c => c.typeClient === f.clientType)
+		}
+
+		// 👤 Менеджер (фильтр по typeManager)
+		if (f.managerName) {
+			res = res.filter(
+				c => String(c?.typeManager ?? '').trim() === f.managerName,
+			)
+		}
+
+		return res
+	},
+)

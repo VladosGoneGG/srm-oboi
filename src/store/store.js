@@ -7,6 +7,7 @@ import cardAddressesReducer from '../features/cardModal/addressesSlice'
 import cardModalReducer from '../features/cardModal/cardModalSlice'
 import cardContactsReducer from '../features/cardModal/contactsSlice'
 import cardFacesReducer from '../features/cardModal/facesSlice'
+import cardsFiltersReducer from '../features/cards/cardsFiltersSlice'
 import { baseApi } from '../shared/api/baseApi'
 
 export const store = configureStore({
@@ -19,6 +20,7 @@ export const store = configureStore({
 		cardDraftAddresses: cardDraftAddresses,
 		cardDraftContacts: cardDraftContacts,
 		cardDraftFaces: cardDraftFaces,
+		cardsFilters: cardsFiltersReducer,
 		[baseApi.reducerPath]: baseApi.reducer,
 	},
 	middleware: getDefaultMiddleware =>

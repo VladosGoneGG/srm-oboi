@@ -40,16 +40,26 @@ const ModalMagerMenu = ({
 		return Array.from(map.values())
 	}, [options])
 
-	const hasValue = Boolean(valueId) || Boolean(valueName)
-	const labelMode = open || !hasValue ? 'inside' : 'border'
-
-	const shownText = useMemo(() => {
+	// ✅ если valueId нет, но valueName есть — пытаемся найти его в options и считать выбранным
+	const resolved = useMemo(() => {
 		if (valueId != null) {
 			const found = normalized.find(x => x.id === valueId)
-			if (found?.name) return found.name
+			if (found) return found
 		}
-		return valueName || ''
+		const vn = (valueName || '').trim()
+		if (vn) {
+			const foundByName = normalized.find(
+				x => x.name.toLowerCase() === vn.toLowerCase(),
+			)
+			if (foundByName) return foundByName
+			return { id: null, name: vn } // чтобы отобразился как выбранный
+		}
+		return { id: null, name: '' }
 	}, [valueId, valueName, normalized])
+
+	const hasValue = Boolean(resolved?.name)
+	const labelMode = open || !hasValue ? 'inside' : 'border'
+	const shownText = resolved?.name || ''
 
 	const select = item => {
 		onChange?.(item) // {id, name}
@@ -141,24 +151,26 @@ const ModalMagerMenu = ({
 						>
 							<ul className='flex flex-col gap-[5px] p-[6px] pt-0'>
 								{normalized.length ? (
-									normalized.map(opt => (
-										<li key={opt.id}>
-											<button
-												type='button'
-												onClick={() => select(opt)}
-												className='
-													w-full h-[30px]
-													flex items-center pl-[6px]
-													text-[14px] text-[#343434]
-													border border-[#EDF2F6]
-													hover:bg-[#7188F2] hover:text-white
-													transition-colors cursor-pointer
-												'
-											>
-												{opt.name}
-											</button>
-										</li>
-									))
+									normalized.map(opt => {
+										const active =
+											resolved?.id != null && opt.id === resolved.id
+										return (
+											<li key={opt.id}>
+												<button
+													type='button'
+													onClick={() => select(opt)}
+													className={[
+														'w-full h-[30px] flex items-center pl-[6px] text-[14px] border transition-colors cursor-pointer',
+														active
+															? 'bg-[#7188F2] text-white border-[#7188F2]'
+															: 'text-[#343434] border-[#EDF2F6] hover:bg-[#7188F2] hover:text-white',
+													].join(' ')}
+												>
+													{opt.name}
+												</button>
+											</li>
+										)
+									})
 								) : (
 									<li>
 										<div className='w-full h-[30px] flex items-center pl-[6px] text-[12px] text-[#6B74A6]'>

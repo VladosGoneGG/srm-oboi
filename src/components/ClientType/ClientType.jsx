@@ -1,6 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import Inlane from '../../assets/svg/in-med.svg?react'
+
+import { setFilter } from '../../features/cards/cardsFiltersSlice'
 
 const ClientType = ({
 	options = [
@@ -10,23 +13,22 @@ const ClientType = ({
 		'Стр.компания',
 		'Комплектатор',
 	],
-	value,
-	onChange,
-	onReset,
 	placeholder = 'Тип клиента',
 	label = 'Тип клиента',
 	widthClass = 'w-[140px]',
 }) => {
+	const dispatch = useDispatch()
+	const selected = useSelector(s => s.cardsFilters.clientType) // ✅ берём из стора
+
 	const popoverId = useId()
 	const rootRef = useRef(null)
 
 	const [open, setOpen] = useState(false)
-	const [local, setLocal] = useState(value ?? '')
+	const [local, setLocal] = useState(selected ?? '')
 
 	useEffect(() => {
-		if (value === undefined) return
-		setLocal(value ?? '')
-	}, [value])
+		setLocal(selected ?? '')
+	}, [selected])
 
 	// клик вне — закрыть
 	useEffect(() => {
@@ -43,14 +45,13 @@ const ClientType = ({
 
 	const select = v => {
 		setLocal(v)
-		onChange?.(v)
+		dispatch(setFilter({ key: 'clientType', value: v })) // ✅ фильтр в стор
 		setOpen(false)
 	}
 
 	const reset = () => {
 		setLocal('')
-		onReset?.()
-		onChange?.('')
+		dispatch(setFilter({ key: 'clientType', value: '' })) // ✅ сброс
 		setOpen(false)
 	}
 

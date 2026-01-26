@@ -8,7 +8,7 @@ export const cardApi = baseApi.injectEndpoints({
 				method: 'GET',
 			}),
 
-			// 🔥 ВАЖНО: приводим ответ к массиву
+			// 🔥 приводим ответ к массиву
 			transformResponse: response => {
 				if (Array.isArray(response)) return response
 				if (Array.isArray(response?.data)) return response.data
@@ -24,7 +24,28 @@ export const cardApi = baseApi.injectEndpoints({
 						]
 					: [{ type: 'Card', id: 'LIST' }],
 		}),
+
+		// ✅ СОХРАНЕНИЕ (Create/Update)
+		cuCard: builder.mutation({
+			query: body => ({
+				url: '/card/CUCard',
+				method: 'POST',
+				body,
+			}),
+
+			// ✅ после сохранения обновляем список
+			invalidatesTags: (result, error, arg) => {
+				const id = arg?.id ?? arg?.cardId ?? null
+				return id
+					? [
+							{ type: 'Card', id },
+							{ type: 'Card', id: 'LIST' },
+						]
+					: [{ type: 'Card', id: 'LIST' }]
+			},
+		}),
 	}),
+	overrideExisting: false,
 })
 
-export const { useGetAllCardsQuery } = cardApi
+export const { useGetAllCardsQuery, useCuCardMutation } = cardApi

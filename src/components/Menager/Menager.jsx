@@ -1,29 +1,24 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import Inlane from '../../assets/svg/in-med.svg?react'
 
+import { selectManagersFromCards } from '../../features/cards/cardSelectors'
+import { setFilter } from '../../features/cards/cardsFiltersSlice'
+
 const Manager = ({
-	options = [
-		'Грехов Сергей',
-		'Бобкова Валерия',
-		'Ерина Мария',
-		'Усанова Ирина',
-		'Романов Юрий',
-		'Грехов Ратмир',
-		'Иванова Светлана',
-		'Тарасов Андрей',
-		'Болда Ирина',
-		'Плисов Александр',
-		'Демина Екатерина',
-		'Мишулин Андрей',
-	],
-	value,
-	onChange,
-	onReset,
 	placeholder = 'Менеджер',
 	label = 'Менеджер',
 	widthClass = 'w-[140px]',
 }) => {
+	const dispatch = useDispatch()
+
+	// ✅ список менеджеров из карточек
+	const options = useSelector(selectManagersFromCards)
+
+	// ✅ выбранный менеджер из фильтров
+	const value = useSelector(s => s.cardsFilters.managerName)
+
 	const popoverId = useId()
 	const rootRef = useRef(null)
 
@@ -31,7 +26,6 @@ const Manager = ({
 	const [local, setLocal] = useState(value ?? '')
 
 	useEffect(() => {
-		if (value === undefined) return
 		setLocal(value ?? '')
 	}, [value])
 
@@ -50,14 +44,13 @@ const Manager = ({
 
 	const select = v => {
 		setLocal(v)
-		onChange?.(v)
+		dispatch(setFilter({ key: 'managerName', value: v }))
 		setOpen(false)
 	}
 
 	const reset = () => {
 		setLocal('')
-		onReset?.()
-		onChange?.('')
+		dispatch(setFilter({ key: 'managerName', value: '' }))
 		setOpen(false)
 	}
 
@@ -116,7 +109,6 @@ const Manager = ({
 						`}
 					>
 						<div className='rounded-[5px] bg-white pb-[4px]'>
-							{/* список с прокруткой как на скрине */}
 							<div className='max-h-[250px] overflow-y-auto'>
 								<ul className='flex flex-col px-[5px]'>
 									{options.map(opt => (
@@ -139,7 +131,6 @@ const Manager = ({
 								</ul>
 							</div>
 
-							{/* сброс снизу */}
 							<div className='px-[5px] pt-[4px]'>
 								<button
 									type='button'

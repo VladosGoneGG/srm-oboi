@@ -9,7 +9,10 @@ import ModalClientCreate from './components/ModalClientCreate/ModalClientCreate'
 import { useCheckQuery } from './features/auth/authApi'
 import { openCreate, openEdit } from './features/cardModal/cardModalSlice'
 import { useGetAllCardsQuery } from './features/cards/cardApi'
-import { selectAllCards, selectCardsMeta } from './features/cards/cardSelectors'
+import {
+	selectCardsMeta,
+	selectFilteredSortedCards,
+} from './features/cards/cardSelectors'
 import { useAutoScale } from './shared/hooks/useAutoScale'
 
 function App() {
@@ -17,23 +20,29 @@ function App() {
 
 	const dispatch = useDispatch()
 	const token = useSelector(s => s.auth.token)
+	const user = useSelector(s => s.auth.user)
 
+	// ✅ check делаем всегда когда есть token (это ок)
 	const { isLoading: isChecking } = useCheckQuery(undefined, {
 		skip: !token,
+		refetchOnMountOrArgChange: true,
 	})
 
 	useGetAllCardsQuery(undefined, {
-		skip: !token || isChecking,
-		// чтобы меньше "шевелило" RTKQ-результат и модалку
+		skip: !token || isChecking || !user, // ✅ не грузим карточки пока user не подтянулся
 		refetchOnFocus: false,
 		refetchOnReconnect: false,
 	})
 
-	const cards = useSelector(selectAllCards)
+	// ✅ теперь карточки берём уже отфильтрованные
+	const cards = useSelector(selectFilteredSortedCards)
 	const { isLoading: isCardsLoading } = useSelector(selectCardsMeta)
 
-	if (!token) return <LoginScreen onLogin={() => {}} />
-	if (isChecking) return null
+	// ✅ нет токена — логин
+	if (!token) return <LoginScreen />
+
+	// ✅ есть токен, но user ещё не пришёл — ждём check (без пустых данных)
+	if (isChecking || !user) return null
 
 	return (
 		<div className='w-full h-screen flex flex-col overflow-hidden'>

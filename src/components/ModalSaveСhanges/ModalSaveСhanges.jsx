@@ -1,10 +1,14 @@
 // components/ModalSaveСhanges/ModalSaveСhanges.jsx
 import { useMemo } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch, useSelector, useStore } from 'react-redux'
 import SaveIcon from '../../assets/svg/save.svg?react'
 
-import { setMetaOnSave } from '../../features/cardModal/cardModalSlice'
-import { buildCardPayload } from '../../shared/builders/buildCardPayload' // если у тебя в другом месте — поправь импорт
+import {
+	closeModal,
+	setMetaOnSave,
+} from '../../features/cardModal/cardModalSlice'
+import { useCuCardMutation } from '../../features/cards/cardApi'
+import { buildCardPayload } from '../../shared/builders/buildCardPayload'
 
 const pad2 = n => String(n).padStart(2, '0')
 
@@ -19,8 +23,7 @@ const formatLocal = iso => {
 
 const ModalSaveСhanges = () => {
 	const dispatch = useDispatch()
-
-	const state = useSelector(s => s)
+	const store = useStore()
 
 	const mode = useSelector(s => s.cardModal.mode)
 	const createdAt = useSelector(s => s.cardModal.createdAt)
@@ -28,7 +31,8 @@ const ModalSaveСhanges = () => {
 	const updatedAt = useSelector(s => s.cardModal.updatedAt)
 	const updatedBy = useSelector(s => s.cardModal.updatedBy)
 
-	// ✅ текущий пользователь (подстрой под свой authSlice)
+	const [cuCard, { isLoading, isError }] = useCuCardMutation()
+
 	const currentUserName =
 		useSelector(s => s.auth?.user?.name) ||
 		useSelector(s => s.auth?.user?.login) ||
@@ -45,34 +49,45 @@ const ModalSaveСhanges = () => {
 
 	const updatedLine = useMemo(() => {
 		const t = formatLocal(updatedAt)
-		const u = (updatedBy || '').trim()
+		const u = (updatedBy || currentUserName || '').trim()
 		if (!t && !u) return ''
 		return `${t}${t && u ? ' - ' : ''}${u}`
-	}, [updatedAt, updatedBy])
+	}, [updatedAt, updatedBy, currentUserName])
 
-	const onSave = () => {
+	const onSave = async () => {
 		const nowIso = new Date().toISOString()
 
-		// ✅ 1) обновляем мету в UI (updated + возможно created)
+		// ✅ 1) обновляем мету в UI
 		dispatch(setMetaOnSave({ nowIso, userName: currentUserName, mode }))
 
-		// ✅ 2) собираем payload из всего стора (header + draft секции)
+		// ✅ 2) берём актуальный state БЕЗ подписки
+		const fullState = store.getState()
+
+		// ✅ 3) собираем payload
 		const payload = buildCardPayload({
-			...state,
+			...fullState,
 			cardModal: {
-				...state.cardModal,
-				// важно: в payload хотим актуальные даты/юзера на момент нажатия
+				...fullState.cardModal,
 				updatedAt: nowIso,
 				updatedBy: currentUserName,
 				createdAt:
-					state.cardModal.createdAt ?? (mode === 'create' ? nowIso : null),
+					fullState.cardModal.createdAt ?? (mode === 'create' ? nowIso : null),
 				createdBy:
-					state.cardModal.createdBy ||
+					fullState.cardModal.createdBy ||
 					(mode === 'create' ? currentUserName : ''),
 			},
 		})
 
 		console.log('SAVE CARD PAYLOAD =>', payload)
+
+		try {
+			await cuCard(payload).unwrap()
+
+			// ✅ 4) успешно сохранили — закрываем модалку
+			dispatch(closeModal())
+		} catch (e) {
+			console.error('CUCard error =>', e)
+		}
 	}
 
 	return (
@@ -80,10 +95,11 @@ const ModalSaveСhanges = () => {
 			<button
 				type='button'
 				onClick={onSave}
-				className='w-[184px] h-[26px] pl-2.5 text-[12px] flex flex-row items-center justify-start rounded-[2px] gap-2.5 text-white bg-[#576BC7] cursor-pointer hover:bg-[#7188F2] active:bg-[#EDF2F6] active:text-[#576BC7] transition-colors ease-in-out'
+				disabled={isLoading}
+				className='w-[184px] h-[26px] pl-2.5 text-[12px] flex flex-row items-center justify-start rounded-[2px] gap-2.5 text-white bg-[#576BC7] cursor-pointer hover:bg-[#7188F2] active:bg-[#EDF2F6] active:text-[#576BC7] transition-colors ease-in-out disabled:opacity-60 disabled:cursor-not-allowed'
 			>
 				<SaveIcon />
-				Сохранить изменения
+				{isLoading ? 'Сохранение...' : 'Сохранить изменения'}
 			</button>
 
 			<div className='flex flex-col items-end text-[9px]'>
@@ -95,6 +111,8 @@ const ModalSaveСhanges = () => {
 					<span className=' text-[#BEC5E8]'>Создано:</span>
 					{createdLine ? ` ${createdLine}` : ' —'}
 				</p>
+
+				{isError ? <p className='text-[#E7464F]'>Ошибка сохранения</p> : null}
 			</div>
 		</div>
 	)

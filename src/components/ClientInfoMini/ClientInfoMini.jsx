@@ -6,7 +6,15 @@ const ClientInfoMini = ({ card }) => {
 
 	const addressesCount = card?.settings?.addresses?.length ?? 0
 	const contragentName = card?.settings?.contragents?.[0]?.name || '—'
-	const managerName = card?.createdManager || '—'
+
+	// ✅ назначенный менеджер: берём из typeManager (то, что ты сохраняешь при выборе)
+	// если вдруг в ответе придёт иначе — оставляем fallback'и
+	const managerName =
+		(card?.typeManager || '').trim() ||
+		(card?.managerName || '').trim() ||
+		(card?.meta?.typeManager || '').trim() ||
+		(card?.createdManager || '').trim() ||
+		'—'
 
 	return (
 		<div className='w-full max-w-[350px] flex flex-row justify-start items-start gap-2.5'>
@@ -14,13 +22,13 @@ const ClientInfoMini = ({ card }) => {
 				<Colors />
 			</div>
 
-			<div className='w-full flex flex-col'>
+			<div className='w-full flex flex-col '>
 				<div className='flex flex-row justify-start items-center gap-2.5'>
 					<p className='text-[16px] font-family-noto font-semibold truncate'>
 						{nameClient}
 					</p>
 
-					<p className='text-[14px]'>{typeClient}</p>
+					<p className='text-[14px] pb-[2px]'>{typeClient}</p>
 				</div>
 
 				<div className='flex flex-row justify-start items-center gap-2.5'>

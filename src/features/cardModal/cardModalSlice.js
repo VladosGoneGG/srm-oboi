@@ -25,7 +25,6 @@ const emptyDraft = {
 		Документы: [],
 	},
 
-	// если у тебя есть:
 	descriptionClient: '',
 }
 
@@ -45,25 +44,20 @@ const cardModalSlice = createSlice({
 			state.managerId = null
 			state.managerName = ''
 
-			// ✅ статус по умолчанию для новой
 			state.statusCard = 'Новый'
 
-			// ✅ meta: при создании пусто (поставим при Save)
 			state.createdAt = null
 			state.createdBy = ''
 			state.updatedAt = null
 			state.updatedBy = ''
 
-			// ✅ params reset
 			state.params = { Loymina: [], Milassa: [], Документы: [] }
-
 			state.descriptionClient = ''
 		},
 		setDescriptionClient: (state, action) => {
 			state.descriptionClient = action.payload ?? ''
 		},
 		setParams: (state, action) => {
-			// ожидаем объект вида: { Loymina: [], Milassa: [], Документы: [] }
 			state.params = action.payload || {
 				Loymina: [],
 				Milassa: [],
@@ -76,7 +70,6 @@ const cardModalSlice = createSlice({
 
 		setStatusFromCard: (state, action) => {
 			const card = action.payload
-			// поддержим оба варианта: card.statusCard или card.statusCard внутри meta/и т.д.
 			state.statusCard =
 				card?.statusCard ??
 				card?.meta?.statusCard ??
@@ -85,7 +78,6 @@ const cardModalSlice = createSlice({
 		},
 
 		toggleParam: (state, action) => {
-			// ожидаем: { group: 'Loymina' | 'Milassa' | 'Документы', value: string }
 			const { group, value } = action.payload || {}
 			if (!group || !value) return
 
@@ -98,28 +90,23 @@ const cardModalSlice = createSlice({
 			if (idx >= 0) arr.splice(idx, 1)
 			else arr.push(value)
 		},
+
 		openEdit: (state, action) => {
 			const { cardId } = action.payload
 			state.open = true
 			state.cardId = cardId
 			state.mode = 'edit'
 
-			// ⚠️ ВАЖНО: НЕ ставим тут statusCard="Новый"
-			// он придёт из setMetaFromCard(card) при useEffect
-
-			// поля формы сбрасываем как у тебя
 			state.nameClient = ''
 			state.typeClient = 'Салон'
 			state.managerId = null
 			state.managerName = ''
 
-			// meta тоже подхватим из setMetaFromCard
 			state.createdAt = null
 			state.createdBy = ''
 			state.updatedAt = null
 			state.updatedBy = ''
 
-			// params/description тоже подхватим из card
 			state.params = { Loymina: [], Milassa: [], Документы: [] }
 			state.descriptionClient = ''
 		},
@@ -151,15 +138,20 @@ const cardModalSlice = createSlice({
 			state.updatedAt = card?.meta?.updated_at ?? card?.updated_at ?? null
 			state.updatedBy = card?.meta?.updatedManager ?? card?.updatedManager ?? ''
 
-			// ✅ статус (важно!)
+			// ✅ статус
 			state.statusCard = card?.statusCard ?? 'Новый'
 
-			// ✅ params (если у тебя приходят)
+			// ✅ params
 			state.params = card?.params ?? { Loymina: [], Milassa: [], Документы: [] }
 
 			// ✅ описание
 			state.descriptionClient =
 				card?.DescriptionClient ?? card?.descriptionClient ?? ''
+
+			// ✅ менеджер из карточки (typeManager)
+			const mgrName = String(card?.typeManager ?? '').trim()
+			state.managerName = mgrName
+			state.managerId = mgrName ? `name:${mgrName.toLowerCase()}` : null
 		},
 
 		// ✅ обновление меты при сохранении (локально)

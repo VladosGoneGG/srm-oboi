@@ -15,6 +15,12 @@ import ModalLeftAdresCard from '../ModalLeftAdresCard/ModalLeftAdresCard'
 import { toggleOpen } from '../../features/cardModal/addressesSlice'
 import { makeSelectCardById } from '../../features/cards/cardSelectors'
 
+// ✅ синхронизация с draft-store (алиасы, чтобы не конфликтовать с локальным setItems)
+import {
+	setItems as setDraftItems,
+	upsertItem as upsertDraftItem,
+} from '../../features/cardDraft/addressesDraftSlice'
+
 const EASE_SOFT = [0.22, 1, 0.36, 1]
 const EASE_CLOSE = [0.4, 0, 1, 1]
 
@@ -45,9 +51,10 @@ const buildItemsFromCard = card => {
 	return arr.map((a, idx) => ({
 		id: `addr:${idx}:${(a?.city ?? '').trim()}|${(a?.street ?? '').trim()}|${(a?.building ?? '').trim()}|${(a?.comment ?? '').trim()}`,
 		city: a?.city ?? '',
-		district: '',
+		// ✅ если сервер вернул district/location — подхватим (иначе пусто)
+		district: a?.district ?? '',
 		address: [a?.street, a?.building].filter(Boolean).join(', '),
-		location: '',
+		location: a?.location ?? '',
 		driveInfo: a?.comment ?? '',
 		inMoscowRegion: false,
 		placeType: 'salon',
@@ -156,15 +163,20 @@ const ModalLeftAdres = () => {
 		[items, editingId],
 	)
 
+	// ✅ при смене карточки синхронизируем и локально, и в draft-store
 	useEffect(() => {
-		setItems(buildItemsFromCard(card))
+		const next = buildItemsFromCard(card)
+
+		setItems(next)
+		dispatch(setDraftItems(next))
+
 		setAdding(false)
 		setEditingId(null)
 		setPlaceTypeLocal('salon')
 		setForm(makeEmptyForm())
-	}, [card?.id])
+	}, [card?.id, dispatch])
 
-	// ✅ скролл к форме (теперь форма появляется под карточкой — будет ровно туда)
+	// ✅ скролл к форме
 	useEffect(() => {
 		if (!open || !adding) return
 		formAnchorRef.current?.scrollIntoView({
@@ -216,19 +228,24 @@ const ModalLeftAdres = () => {
 			setItems(prev =>
 				prev.map(x => (x.id === editingId ? { ...x, ...nextItem } : x)),
 			)
+
+			// ✅ draft-store (округ/расположение тоже уйдут, т.к. здесь они есть)
+			dispatch(upsertDraftItem({ id: editingId, ...nextItem }))
 		} else {
 			const id =
 				typeof crypto !== 'undefined' && crypto.randomUUID
 					? `addr:${crypto.randomUUID()}`
 					: `addr:${Date.now()}`
+
 			setItems(prev => [...prev, { id, ...nextItem }])
+
+			// ✅ draft-store
+			dispatch(upsertDraftItem({ id, ...nextItem }))
 		}
 
-		// ✅ закрываем — exit анимация отработает без “пустоты”
 		closeForm()
 	}
 
-	// ✅ единый рендер формы (вставляем под карточку или в конец при add)
 	const FormBlock = (
 		<AnimatePresence initial={false}>
 			{adding && (
@@ -393,7 +410,6 @@ const ModalLeftAdres = () => {
 					>
 						<div className={clip ? 'overflow-hidden' : 'overflow-visible'}>
 							<div className='w-full flex flex-col gap-[5px] mt-[5px] px-[5px]'>
-								{/* СПИСОК КАРТОЧЕК + форма ПОД редактируемой */}
 								{items.length > 0 && (
 									<div className='w-full flex flex-col gap-[5px]'>
 										<AnimatePresence initial={false}>
@@ -408,7 +424,7 @@ const ModalLeftAdres = () => {
 														<motion.div
 															initial={{ opacity: 0, y: -3 }}
 															animate={{
-																opacity: isThisEditing ? 0.35 : 1, // ✅ видно какую редактируем
+																opacity: isThisEditing ? 0.35 : 1,
 																y: 0,
 															}}
 															exit={{ opacity: 0, y: -3 }}
@@ -417,14 +433,12 @@ const ModalLeftAdres = () => {
 															<ModalLeftAdresCard item={it} onEdit={openEdit} />
 														</motion.div>
 
-														{/* ✅ форма появляется прямо под карточкой */}
 														{isThisEditing && FormBlock}
 													</div>
 												)
 											})}
 										</AnimatePresence>
 
-										{/* ✅ add-форма если НЕ редактируем конкретную карточку */}
 										{adding && !isEditing && FormBlock}
 									</div>
 								)}
@@ -435,10 +449,8 @@ const ModalLeftAdres = () => {
 									</div>
 								)}
 
-								{/* если список пуст — форма add показывается тут */}
 								{items.length === 0 && adding && FormBlock}
 
-								{/* КНОПКА ДОБАВИТЬ */}
 								<AnimatePresence initial={false}>
 									{!adding && (
 										<motion.button

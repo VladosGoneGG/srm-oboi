@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 
 import ColorsModal from '../../assets/svg/colorsmodal.svg?react'
@@ -8,34 +9,44 @@ import {
 	setManager,
 	setStatusCard,
 } from '../../features/cardModal/cardModalSlice'
+import { useGetUsersQuery } from '../../features/users/usersApi'
 
 const ClientMangerModal = () => {
 	const dispatch = useDispatch()
 
 	const managerId = useSelector(s => s.cardModal.managerId)
 	const managerName = useSelector(s => s.cardModal.managerName)
-
-	// ✅ статус из модалки (redux)
 	const statusCard = useSelector(s => s.cardModal.statusCard)
 
-	// ✅ ВРЕМЕННО: пока нет справочника пользователей системы — показываем текущего юзера
-	const currentUser = useSelector(s => s.auth.user)
+	const { data: users = [] } = useGetUsersQuery()
 
-	const systemUsers = currentUser
-		? [
-				{
-					id: currentUser.id,
-					name:
-						`${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() ||
-						currentUser.login,
-				},
-			]
-		: []
+	const systemUsers = useMemo(() => {
+		const list = users
+			.map(u => {
+				const name = `${u?.first_name || ''} ${u?.last_name || ''}`.trim()
+				if (!name) return null
+				// ✅ id пока нет — делаем стабильный id из имени
+				return { id: `name:${name.toLowerCase()}`, name }
+			})
+			.filter(Boolean)
+
+		// ✅ если менеджер уже выбран в cardModal, но его нет в списке — добавим
+		if ((managerName || '').trim()) {
+			const exists = list.some(
+				x => x.name.toLowerCase() === managerName.trim().toLowerCase(),
+			)
+			if (!exists) {
+				const n = managerName.trim()
+				list.unshift({ id: managerId ?? `name:${n.toLowerCase()}`, name: n })
+			}
+		}
+
+		return list
+	}, [users, managerId, managerName])
 
 	return (
 		<div className='w-full flex flex-col  '>
 			<div className='flex flex-row items-center justify-center gap-[4px] p-[5px]'>
-				{/* ✅ СТАТУС: теперь редактируется и хранится в redux */}
 				<CambanModalMenu
 					value={statusCard}
 					onChange={v => dispatch(setStatusCard(v))}
