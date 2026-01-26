@@ -1,37 +1,28 @@
-import { useMemo, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { toggleParam } from '../../features/cardModal/cardModalSlice'
 import DocCheckbox from '../DocCheckbox/DocCheckbox'
 
 const Column = ({ title, children }) => {
 	return (
 		<div className='relative w-[175px] h-[84px] mt-[5px] border border-[#E6EAF2] rounded-[2px]'>
-			{/* Заголовок */}
 			<span className='absolute -top-[5px] left-[10px] bg-white px-[4px] text-[8px] text-[#7188F2] leading-none'>
 				{title}
 			</span>
-
-			{/* Контент — отступ сверху, чтобы не налезать на заголовок */}
 			<div className='w-full h-full pt-[8px]'>{children}</div>
 		</div>
 	)
 }
 
 const ModalCenterDocuments = () => {
-	const initial = useMemo(
-		() => ({
-			vat1: false,
-			usn61: false,
-			usn151: false,
-			vat2: false,
-			usn62: false,
-			usn152: false,
-			contract: false,
-			edo: false,
-		}),
-		[],
-	)
+	const dispatch = useDispatch()
+	const params = useSelector(s => s.cardModal.params) || {
+		Loymina: [],
+		Milassa: [],
+		Документы: [],
+	}
 
-	const [v, setV] = useState(initial)
-	const t = key => setV(s => ({ ...s, [key]: !s[key] }))
+	const has = (group, value) => (params[group] || []).includes(value)
+	const t = (group, value) => dispatch(toggleParam({ group, value }))
 
 	return (
 		<div className='w-full flex flex-row justify-between items-center gap-[5px]'>
@@ -39,15 +30,24 @@ const ModalCenterDocuments = () => {
 				<ul className='w-full h-[65px] px-[14px] flex flex-col justify-between items-start text-[12px]'>
 					<li className='w-full flex justify-between items-center'>
 						<p>УСН 6%</p>
-						<DocCheckbox checked={v.usn61} onToggle={() => t('usn61')} />
+						<DocCheckbox
+							checked={has('Loymina', 'УСН 6%')}
+							onToggle={() => t('Loymina', 'УСН 6%')}
+						/>
 					</li>
 					<li className='w-full flex justify-between items-center'>
 						<p>УСН 15%</p>
-						<DocCheckbox checked={v.usn151} onToggle={() => t('usn151')} />
+						<DocCheckbox
+							checked={has('Loymina', 'УСН 15%')}
+							onToggle={() => t('Loymina', 'УСН 15%')}
+						/>
 					</li>
 					<li className='w-full flex justify-between items-center'>
 						<p>НДС 20%</p>
-						<DocCheckbox checked={v.vat1} onToggle={() => t('vat1')} />
+						<DocCheckbox
+							checked={has('Loymina', 'НДС 20%')}
+							onToggle={() => t('Loymina', 'НДС 20%')}
+						/>
 					</li>
 				</ul>
 			</Column>
@@ -56,15 +56,24 @@ const ModalCenterDocuments = () => {
 				<ul className='w-full h-[65px] px-[14px] flex flex-col justify-between items-start text-[12px]'>
 					<li className='w-full flex justify-between items-center'>
 						<p>УСН 6%</p>
-						<DocCheckbox checked={v.usn62} onToggle={() => t('usn62')} />
+						<DocCheckbox
+							checked={has('Milassa', 'УСН 6%')}
+							onToggle={() => t('Milassa', 'УСН 6%')}
+						/>
 					</li>
 					<li className='w-full flex justify-between items-center'>
 						<p>УСН 15%</p>
-						<DocCheckbox checked={v.usn152} onToggle={() => t('usn152')} />
+						<DocCheckbox
+							checked={has('Milassa', 'УСН 15%')}
+							onToggle={() => t('Milassa', 'УСН 15%')}
+						/>
 					</li>
 					<li className='w-full flex justify-between items-center'>
 						<p>НДС 20%</p>
-						<DocCheckbox checked={v.vat2} onToggle={() => t('vat2')} />
+						<DocCheckbox
+							checked={has('Milassa', 'НДС 20%')}
+							onToggle={() => t('Milassa', 'НДС 20%')}
+						/>
 					</li>
 				</ul>
 			</Column>
@@ -73,11 +82,17 @@ const ModalCenterDocuments = () => {
 				<ul className='w-full h-[40px] px-[14px] flex flex-col justify-between items-start text-[12px]'>
 					<li className='w-full flex justify-between items-center'>
 						<p>Договор</p>
-						<DocCheckbox checked={v.contract} onToggle={() => t('contract')} />
+						<DocCheckbox
+							checked={has('Документы', 'Договор')}
+							onToggle={() => t('Документы', 'Договор')}
+						/>
 					</li>
 					<li className='w-full flex justify-between items-center'>
 						<p>ЭДО</p>
-						<DocCheckbox checked={v.edo} onToggle={() => t('edo')} />
+						<DocCheckbox
+							checked={has('Документы', 'ЭДО')}
+							onToggle={() => t('Документы', 'ЭДО')}
+						/>
 					</li>
 				</ul>
 			</Column>

@@ -4,7 +4,10 @@ import ColorsModal from '../../assets/svg/colorsmodal.svg?react'
 import CambanModalMenu from '../CambanModalMenu/CambanModalMenu'
 import ModalMagerMenu from '../ModalMagerMenu/ModalMagerMenu'
 
-import { setManager } from '../../features/cardModal/cardModalSlice'
+import {
+	setManager,
+	setStatusCard,
+} from '../../features/cardModal/cardModalSlice'
 
 const ClientMangerModal = () => {
 	const dispatch = useDispatch()
@@ -12,11 +15,12 @@ const ClientMangerModal = () => {
 	const managerId = useSelector(s => s.cardModal.managerId)
 	const managerName = useSelector(s => s.cardModal.managerName)
 
+	// ✅ статус из модалки (redux)
+	const statusCard = useSelector(s => s.cardModal.statusCard)
+
 	// ✅ ВРЕМЕННО: пока нет справочника пользователей системы — показываем текущего юзера
 	const currentUser = useSelector(s => s.auth.user)
 
-	// Если у тебя появится список пользователей системы — замени вот это:
-	// const systemUsers = useSelector(s => s.users.list)
 	const systemUsers = currentUser
 		? [
 				{
@@ -31,7 +35,15 @@ const ClientMangerModal = () => {
 	return (
 		<div className='w-full flex flex-col  '>
 			<div className='flex flex-row items-center justify-center gap-[4px] p-[5px]'>
-				<CambanModalMenu />
+				{/* ✅ СТАТУС: теперь редактируется и хранится в redux */}
+				<CambanModalMenu
+					value={statusCard}
+					onChange={v => dispatch(setStatusCard(v))}
+					title='Новый'
+					widthClass='w-[120px]'
+					heightClass='h-[20px]'
+				/>
+
 				<div className='w-[120px] h-[20px] flex-col justify-center items-center bg-[#EDF2F6]'>
 					<p className='text-[8px] text-center font-semibold'>
 						Перспективность

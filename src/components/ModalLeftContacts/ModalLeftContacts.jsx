@@ -1,3 +1,4 @@
+// ModalLeftContacts.jsx
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -12,6 +13,12 @@ import ModalLeftContactsCard from '../ModalLeftContactsCard/ModalLeftContactsCar
 
 import { toggleOpen } from '../../features/cardModal/contactsSlice'
 import { makeSelectCardById } from '../../features/cards/cardSelectors'
+
+// ✅ DRAFT (redux)
+import {
+	setItems as setDraftItems,
+	upsertItem as upsertDraftItem,
+} from '../../features/cardDraft/contactsDraftSlice'
 
 const EASE_SOFT = [0.22, 1, 0.36, 1]
 const EASE_CLOSE = [0.4, 0, 1, 1]
@@ -50,6 +57,7 @@ const buildItemsFromCard = card => {
 		const fio = [firstName, lastName].filter(Boolean).join(' ').trim()
 
 		return {
+			// ✅ стабильный локальный id
 			id: `user:${idx}:${(u?.role ?? '').trim()}|${firstName.trim()}|${lastName.trim()}|${(u?.phone ?? '').trim()}|${(u?.email ?? '').trim()}`,
 			fio,
 			position: u?.role ?? '',
@@ -121,11 +129,12 @@ const ModalLeftContacts = () => {
 	// ✅ open — из redux UI
 	const open = useSelector(s => s.cardContacts.open)
 
-	// ✅ локальные items + форма
-	const [items, setItems] = useState([])
+	// ✅ items теперь из DRAFT
+	const items = useSelector(s => s.cardDraftContacts.items)
+
+	// ✅ локально только UI формы
 	const [adding, setAdding] = useState(false)
 	const [editingId, setEditingId] = useState(null)
-
 	const [form, setForm] = useState(makeEmptyForm())
 
 	const formAnchorRef = useRef(null)
@@ -137,13 +146,14 @@ const ModalLeftContacts = () => {
 		[items, editingId],
 	)
 
-	// ✅ при смене card — один раз загружаем users
+	// ✅ при смене card — кладём users в draft
 	useEffect(() => {
-		setItems(buildItemsFromCard(card))
+		dispatch(setDraftItems(buildItemsFromCard(card)))
+
 		setAdding(false)
 		setEditingId(null)
 		setForm(makeEmptyForm())
-	}, [card?.id])
+	}, [card?.id, dispatch])
 
 	// ✅ скролл к форме (форма теперь под карточкой)
 	useEffect(() => {
@@ -187,13 +197,13 @@ const ModalLeftContacts = () => {
 			role: form.role ?? 'ADMIN',
 		}
 
-		if (isEditing) {
-			setItems(prev =>
-				prev.map(x => (x.id === editingId ? { ...x, ...nextItem } : x)),
-			)
-		} else {
-			setItems(prev => [...prev, { id: makeId(), ...nextItem }])
-		}
+		// ✅ пишем в draft
+		dispatch(
+			upsertDraftItem({
+				id: isEditing ? editingId : makeId(),
+				...nextItem,
+			}),
+		)
 
 		// ✅ закрываем без “пустоты”
 		closeForm()

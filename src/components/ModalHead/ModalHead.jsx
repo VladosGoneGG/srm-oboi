@@ -5,6 +5,7 @@ import ClientTypeModal from '../ClientTypeModal/ClientTypeModal'
 import PaidBillBox from '../PaidBillBox/PaidBillBox'
 
 import {
+	setMetaFromCard,
 	setNameClient,
 	setTypeClient,
 } from '../../features/cardModal/cardModalSlice'
@@ -26,14 +27,14 @@ const ModalHead = () => {
 	// ✅ кладём данные карточки в cardModalSlice (один раз при смене card)
 	useEffect(() => {
 		if (!card) return
+
 		dispatch(setNameClient(card.nameClient ?? ''))
 		dispatch(setTypeClient(card.typeClient ?? '')) // null -> ''
+		dispatch(setMetaFromCard(card)) // ✅ created/updated
 	}, [card?.id, dispatch])
 
 	const name = useSelector(s => s.cardModal.nameClient)
 	const type = useSelector(s => s.cardModal.typeClient)
-
-	const hasName = (name || '').trim().length > 0
 
 	return (
 		<div className='w-full flex flex-row gap-[5px]'>
@@ -51,7 +52,7 @@ const ModalHead = () => {
 								'px-[10px] py-[10px]',
 								'peer',
 							].join(' ')}
-							placeholder=''
+							placeholder=' '
 						/>
 
 						<span
@@ -89,18 +90,18 @@ const ModalHead = () => {
 
 					<PaidBillBox
 						headerBgClass='bg-[#81E170]'
-						sum='105 600 ₽'
+						sum='- ₽'
 						title='Обои 20%'
 					/>
 					<PaidBillBox
 						headerBgClass='bg-[#D4E64E]'
-						sum='110 900 ₽'
+						sum=' - ₽'
 						title='Краски 30%'
 					/>
 					<PaidBillBox
 						widthClass='w-[140px]'
 						headerBgClass='bg-[#BEC5E8]'
-						sum='110 900 ₽'
+						sum='- ₽'
 						date='00.00.0000'
 						title='Оплаченный счет'
 					/>

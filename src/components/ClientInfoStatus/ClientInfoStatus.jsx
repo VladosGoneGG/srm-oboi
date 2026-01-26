@@ -1,5 +1,4 @@
 import NoS from '../../assets/svg/no.svg?react'
-import YesS from '../../assets/svg/yes.svg?react'
 
 const ClientInfoStatus = () => {
 	return (
@@ -10,11 +9,11 @@ const ClientInfoStatus = () => {
 			<div className=' flex flex-col items-start justify-between px-[5px] gap-[6px]'>
 				<div className='w-full flex flex-row justify-between items-center'>
 					<p className='text-[10px]'>Договор</p>
-					<YesS />
+					<NoS />
 				</div>
 				<div className='w-full flex flex-row justify-between items-center'>
 					<p className='text-[10px]'>Эдо</p>
-					<YesS />
+					<NoS />
 				</div>
 				<div className='w-full flex flex-row justify-between items-center'>
 					<p className='text-[10px]'>Подключен к ИС</p>

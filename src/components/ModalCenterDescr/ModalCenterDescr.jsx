@@ -1,4 +1,4 @@
-import YesD from '../../assets/svg/yes.svg?react'
+import NoIc from '../../assets/svg/no.svg?react'
 
 const ModalCenterDescr = () => {
 	return (
@@ -10,11 +10,11 @@ const ModalCenterDescr = () => {
 						<p className='text-[10px]'>
 							Полноценный доступ в <span className='tracking-widest'>ОЭ</span>
 						</p>
-						<YesD />
+						<NoIc />
 					</div>
 					<p className='text-[10px]'>
-						<span className='text-[#BEC5E8]'>Последний сеанс:</span> 17.05.2025
-						в 17.51
+						<span className='text-[#BEC5E8]'>Последний сеанс:</span> 00.00.0000
+						в 00.00
 					</p>
 				</div>
 			</div>

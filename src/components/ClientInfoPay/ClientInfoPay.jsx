@@ -10,12 +10,10 @@ const ClientInfoPay = () => {
 
 				{/* Content */}
 				<div className='flex h-[calc(100%-18px)] items-center justify-center gap-1'>
-					<span className='text-[10px] font-semibold text-black'>
-						105&nbsp;600
-					</span>
+					<span className='text-[10px] font-semibold text-black'>-</span>
 					<span className='text-[#BFC7F4] text-[10px] font-semibold'>₽</span>
 					<span className='text-[#6F86FF] text-[10px] font-semibold'>
-						– 17.01
+						– 00.00
 					</span>
 				</div>
 			</div>
@@ -30,10 +28,10 @@ const ClientInfoPay = () => {
 				{/* Content */}
 				<div className='flex h-[calc(100%-18px)] items-center justify-center'>
 					<span className='text-[10px] font-semibold text-black'>
-						10.06.2025
+						00.00.0000
 					</span>
 					<span className='mx-1 text-black text-[10px]'>в</span>
-					<span className='text-[10px] font-semibold text-black'>17:53</span>
+					<span className='text-[10px] font-semibold text-black'>00:00</span>
 				</div>
 			</div>
 		</div>

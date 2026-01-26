@@ -9,7 +9,7 @@ const ClientInfoNds = () => {
 
 				<div className='flex h-[calc(100%-28px)] items-center justify-center'>
 					<span className='text-[10px] font-semibold text-black'>
-						105&nbsp;600 <span className='text-[#BFC7F4]'>₽</span>
+						- <span className='text-[#BFC7F4]'>₽</span>
 					</span>
 				</div>
 			</div>
@@ -22,7 +22,7 @@ const ClientInfoNds = () => {
 
 				<div className='flex h-[calc(100%-28px)] items-center justify-center'>
 					<span className='text-[10px] font-semibold text-black'>
-						105&nbsp;600 <span className='text-[#BFC7F4]'>₽</span>
+						- <span className='text-[#BFC7F4]'>₽</span>
 					</span>
 				</div>
 			</div>
@@ -35,7 +35,7 @@ const ClientInfoNds = () => {
 
 				<div className='flex h-[calc(100%-28px)] items-center justify-center'>
 					<span className='text-[10px] font-semibold text-black'>
-						211&nbsp;200 <span className='text-[#BFC7F4]'>₽</span>
+						- <span className='text-[#BFC7F4]'>₽</span>
 					</span>
 				</div>
 			</div>

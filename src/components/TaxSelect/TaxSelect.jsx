@@ -146,7 +146,7 @@ const TaxSelect = ({ label, value, options, onChange, rightIcon }) => {
 												setOpen(false)
 											}}
 											className={[
-												'w-full h-[30px] px-[10px] flex items-center text-[18px] text-left',
+												'w-full h-[45px] px-[16px]  flex items-center text-[18px] text-left',
 												'transition-colors ease-in-out cursor-pointer',
 												isActive
 													? 'bg-[#EDF2F6] text-black '

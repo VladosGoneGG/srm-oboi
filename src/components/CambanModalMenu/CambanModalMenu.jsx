@@ -33,13 +33,7 @@ const CambanModalMenu = ({
 	const opts = useMemo(() => normalizeOptions(options), [options])
 
 	const [open, setOpen] = useState(false)
-	const [local, setLocal] = useState(value ?? '')
 	const [btnHover, setBtnHover] = useState(false)
-
-	useEffect(() => {
-		if (value === undefined) return
-		setLocal(value ?? '')
-	}, [value])
 
 	// клик вне — закрыть
 	useEffect(() => {
@@ -53,23 +47,20 @@ const CambanModalMenu = ({
 	}, [open])
 
 	const selectedDot = useMemo(() => {
-		if (!local) return null
-		return opts.find(x => x.label === local)?.dot ?? null
-	}, [opts, local])
+		if (!value) return null
+		return opts.find(x => x.label === value)?.dot ?? null
+	}, [opts, value])
 
-	// ✅ цвет для дефолтного title (Новый) — чтобы бордер/ховер были жёлтыми, пока local пустой
 	const titleDot = useMemo(() => {
 		if (!title) return null
 		return opts.find(x => x.label === title)?.dot ?? null
 	}, [opts, title])
 
 	const activeDot = selectedDot || titleDot
-
 	const borderColor = activeDot || defaultBorder
 	const hoverBg = activeDot || '#7188F2'
 
 	const select = v => {
-		setLocal(v)
 		onChange?.(v)
 		setOpen(false)
 	}
@@ -78,12 +69,11 @@ const CambanModalMenu = ({
 	const buttonText = open ? '#576BC7' : btnHover ? '#fff' : '#343434'
 	const iconColor = open ? '#7188F2' : btnHover ? '#fff' : '#BEC5E8'
 
-	const closedText = local || title
+	const closedText = value || title
 
 	return (
 		<div ref={rootRef} className={`relative ${widthClass}`}>
 			<div className={open ? 'shadow-custom rounded-[5px]' : ''}>
-				{/* Поле */}
 				<motion.button
 					type='button'
 					onClick={() => setOpen(v => !v)}
@@ -121,7 +111,6 @@ const CambanModalMenu = ({
 							{open ? 'Этапы канбана' : closedText}
 						</span>
 
-						{/* MediIcon скрыт когда закрыто, показан когда open */}
 						<motion.span
 							className='ml-auto inline-flex'
 							style={{
@@ -136,7 +125,6 @@ const CambanModalMenu = ({
 					</div>
 				</motion.button>
 
-				{/* Список */}
 				<AnimatePresence>
 					{open && (
 						<motion.div
@@ -153,7 +141,7 @@ const CambanModalMenu = ({
 						>
 							<ul className='flex flex-col gap-[5px] p-[6px]'>
 								{opts.map(({ label: itemLabel, dot }) => {
-									const active = local === itemLabel
+									const active = value === itemLabel
 
 									return (
 										<li key={itemLabel}>

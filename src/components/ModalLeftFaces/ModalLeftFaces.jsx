@@ -1,3 +1,4 @@
+// ModalLeftFaces.jsx
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -16,6 +17,12 @@ import TaxSelect from '../TaxSelect/TaxSelect'
 
 import { toggleOpen } from '../../features/cardModal/facesSlice'
 import { makeSelectCardById } from '../../features/cards/cardSelectors'
+
+// ✅ DRAFT (redux)
+import {
+	setItems as setDraftItems,
+	upsertItem as upsertDraftItem,
+} from '../../features/cardDraft/facesDraftSlice'
 
 const emptyForm = {
 	name: '',
@@ -49,6 +56,7 @@ const buildItemsFromCard = card => {
 	if (!Array.isArray(arr)) return []
 
 	return arr.map((c, idx) => ({
+		// ✅ стабильный локальный id
 		id: `cg:${idx}:${(c?.uid ?? '').trim()}|${(c?.name ?? '').trim()}|${(c?.inn ?? '').trim()}|${(c?.kpp ?? '').trim()}`,
 		uid: c?.uid ?? '',
 		name: c?.name ?? '',
@@ -109,8 +117,11 @@ const ModalLeftFaces = () => {
 	// ✅ open — из redux slice
 	const open = useSelector(s => s.cardFaces.open)
 
+	// ✅ items теперь из DRAFT
+	const items = useSelector(s => s.cardDraftFaces.items)
+
+	// ✅ UI формы — локально
 	const [adding, setAdding] = useState(false)
-	const [items, setItems] = useState([])
 	const [editingId, setEditingId] = useState(null)
 
 	const [form, setForm] = useState(emptyForm)
@@ -127,22 +138,23 @@ const ModalLeftFaces = () => {
 		return Number.isFinite(n) ? n : null
 	}, [rawCardId])
 
-	// ✅ card по id (строго одна открытая карточка)
+	// ✅ card по id
 	const selectCard = useMemo(
 		() => (cardId != null ? makeSelectCardById(cardId) : null),
 		[cardId],
 	)
 	const card = useSelector(state => (selectCard ? selectCard(state) : null))
 
-	// ✅ при смене card — один раз загружаем contragents в локальный items
+	// ✅ при смене card — кладём contragents в draft
 	useEffect(() => {
-		setItems(buildItemsFromCard(card))
+		dispatch(setDraftItems(buildItemsFromCard(card)))
+
 		setAdding(false)
 		setEditingId(null)
 		setForm(emptyForm)
-	}, [card?.id])
+	}, [card?.id, dispatch])
 
-	// ✅ при закрытии аккордеона — сброс UI
+	// ✅ при закрытии аккордеона — сброс UI (draft не трогаем)
 	useEffect(() => {
 		if (open) return
 		setAdding(false)
@@ -183,32 +195,17 @@ const ModalLeftFaces = () => {
 	}
 
 	const saveForm = () => {
-		if (isEditing) {
-			setItems(prev =>
-				prev.map(x =>
-					x.id === editingId
-						? {
-								...x,
-								name: form.name,
-								inn: form.inn,
-								taxSystem: form.taxSystem,
-							}
-						: x,
-				),
-			)
-		} else {
-			setItems(prev => [
-				...prev,
-				{
-					id: makeId(),
-					uid: '',
-					kpp: '',
-					name: form.name ?? '',
-					inn: form.inn ?? '',
-					taxSystem: form.taxSystem ?? 'Без НДС',
-				},
-			])
-		}
+		// ✅ пишем в draft (edit/add одинаково)
+		dispatch(
+			upsertDraftItem({
+				id: isEditing ? editingId : makeId(),
+				uid: isEditing ? (items.find(x => x.id === editingId)?.uid ?? '') : '',
+				kpp: isEditing ? (items.find(x => x.id === editingId)?.kpp ?? '') : '',
+				name: form.name ?? '',
+				inn: form.inn ?? '',
+				taxSystem: form.taxSystem ?? 'Без НДС',
+			}),
+		)
 
 		// ✅ закрываем без “пустоты”
 		closeForm()
