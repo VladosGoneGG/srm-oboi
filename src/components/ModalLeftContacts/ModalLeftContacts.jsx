@@ -42,6 +42,78 @@ const makeEmptyForm = () => ({
 	role: 'ADMIN',
 })
 
+/* =========================
+   ✅ PHONE MASK (RU) — ПУСТОЕ ПОКА НЕТ ЦИФР
+   Формат: +7 (999) 888 - 77 - 66
+========================= */
+
+const onlyDigits = v => String(v ?? '').replace(/\D/g, '')
+
+const normalizeRuDigits = input => {
+	let digits = onlyDigits(input)
+
+	// если ввели 8XXXXXXXXXX → превращаем в 7 + остальное, и убираем 7 из "хвоста"
+	if (digits.startsWith('8')) digits = '7' + digits.slice(1)
+	if (digits.startsWith('7')) digits = digits.slice(1)
+
+	return digits.slice(0, 10) // 10 цифр после +7
+}
+
+// Возвращает text + digits + map: map[k] = позиция каретки в тексте после k цифр
+// ✅ ВАЖНО: если цифр 0 — text = '' (поле пустое)
+const formatRuPhoneWithMap = input => {
+	const digits = normalizeRuDigits(input)
+
+	if (digits.length === 0) {
+		return { text: '', digits: '', map: [0] }
+	}
+
+	let out = '+7 ('
+	const map = []
+	map[0] = 0 // при 0 цифр текст пустой, каретка 0
+
+	for (let i = 0; i < digits.length; i++) {
+		out += digits[i]
+
+		// закрываем скобку после 3 цифр
+		if (i === 2) {
+			out += ')'
+			if (digits.length > 3) out += ' '
+		}
+
+		// дефисы
+		if (i === 5 && digits.length > 6) out += ' - '
+		if (i === 7 && digits.length > 8) out += ' - '
+
+		// позиция каретки после i+1 цифры
+		map[i + 1] = out.length
+	}
+
+	return { text: out, digits, map }
+}
+
+const formatRuPhone = input => formatRuPhoneWithMap(input).text
+
+const caretDigitsIndexFromPos = (pos, map) => {
+	let k = 0
+	for (let i = 0; i < map.length; i++) {
+		if (map[i] <= pos) k = i
+		else break
+	}
+	return k
+}
+
+const setCaret = (el, pos) => {
+	if (!el) return
+	requestAnimationFrame(() => {
+		try {
+			el.setSelectionRange(pos, pos)
+		} catch {}
+	})
+}
+
+/* ========================= */
+
 const makeId = () =>
 	typeof crypto !== 'undefined' && crypto.randomUUID
 		? `user:${crypto.randomUUID()}`
@@ -69,7 +141,15 @@ const buildItemsFromCard = card => {
 }
 
 // ✅ ВНЕ компонента — стили те же
-const FloatingInput = ({ label, value, onChange, rightIcon }) => {
+const FloatingInput = ({
+	label,
+	value,
+	onChange,
+	rightIcon,
+	inputRef,
+	onKeyDown,
+	inputMode,
+}) => {
 	const [focused, setFocused] = useState(false)
 	const active = focused || (value ?? '').length > 0
 
@@ -94,8 +174,11 @@ const FloatingInput = ({ label, value, onChange, rightIcon }) => {
 			</motion.span>
 
 			<input
+				ref={inputRef}
 				value={value}
 				onChange={e => onChange(e.target.value)}
+				onKeyDown={onKeyDown}
+				inputMode={inputMode}
 				onFocus={() => setFocused(true)}
 				onBlur={() => setFocused(false)}
 				className={[
@@ -146,6 +229,70 @@ const ModalLeftContacts = () => {
 		[items, editingId],
 	)
 
+	// ✅ phone input ref для каретки
+	const phoneInputRef = useRef(null)
+
+	const handlePhoneKeyDown = e => {
+		const el = phoneInputRef.current
+		if (!el) return
+
+		const key = e.key
+		if (key !== 'Backspace' && key !== 'Delete') return
+
+		const start = el.selectionStart ?? 0
+		const end = el.selectionEnd ?? 0
+		const hasSelection = start !== end
+
+		// если есть выделение — оставляем дефолтное удаление,
+		// дальше onChange отформатирует
+		if (hasSelection) return
+
+		const current = form.phone ?? ''
+		const { digits, map } = formatRuPhoneWithMap(current)
+
+		// если пусто — ничего не делаем
+		if (!digits || digits.length === 0) return
+
+		const k = caretDigitsIndexFromPos(start, map) // сколько цифр слева
+
+		if (key === 'Backspace') {
+			// удаляем цифру слева
+			if (k <= 0) {
+				e.preventDefault()
+				setCaret(el, 0)
+				return
+			}
+
+			e.preventDefault()
+			const nextDigits = digits.slice(0, k - 1) + digits.slice(k)
+			const next = formatRuPhoneWithMap(nextDigits)
+
+			setForm(s => ({ ...s, phone: next.text }))
+			// если всё удалили — каретка в 0 (поле пустое)
+			setCaret(
+				el,
+				next.digits.length ? (next.map[k - 1] ?? next.text.length) : 0,
+			)
+			return
+		}
+
+		if (key === 'Delete') {
+			// удаляем цифру справа (на позиции k)
+			if (k >= digits.length) {
+				e.preventDefault()
+				setCaret(el, map[k] ?? start)
+				return
+			}
+
+			e.preventDefault()
+			const nextDigits = digits.slice(0, k) + digits.slice(k + 1)
+			const next = formatRuPhoneWithMap(nextDigits)
+
+			setForm(s => ({ ...s, phone: next.text }))
+			setCaret(el, next.digits.length ? (next.map[k] ?? next.text.length) : 0)
+		}
+	}
+
 	// ✅ при смене card — кладём users в draft
 	useEffect(() => {
 		dispatch(setDraftItems(buildItemsFromCard(card)))
@@ -176,7 +323,8 @@ const ModalLeftContacts = () => {
 		setForm({
 			fio: item.fio ?? '',
 			position: item.position ?? '',
-			phone: item.phone ?? '',
+			// ✅ форматируем, но если там пусто — будет ''
+			phone: formatRuPhone(item.phone ?? ''),
 			email: item.email ?? '',
 			role: item.role ?? 'ADMIN',
 		})
@@ -273,7 +421,22 @@ const ModalLeftContacts = () => {
 						<FloatingInput
 							label='Телефон'
 							value={form.phone}
-							onChange={v => setForm(s => ({ ...s, phone: v }))}
+							onChange={v => {
+								// ✅ поле пустое пока нет цифр, +7 появляется при первой цифре
+								const next = formatRuPhoneWithMap(v)
+								setForm(s => ({ ...s, phone: next.text }))
+
+								// если только начали ввод — ставим каретку в конец текущего текста
+								// (без этого на некоторых клавиатурах каретка может прыгать)
+								const el = phoneInputRef.current
+								if (el) {
+									const pos = next.text.length
+									setCaret(el, pos)
+								}
+							}}
+							onKeyDown={handlePhoneKeyDown}
+							inputRef={phoneInputRef}
+							inputMode='tel'
 							rightIcon={<EditIcon />}
 						/>
 						<FloatingInput

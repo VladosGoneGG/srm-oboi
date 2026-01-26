@@ -1,22 +1,22 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 
-export function useAutoScale(baseWidth = 1420) {
-	useEffect(() => {
-		const el = document.getElementById('app-scale')
-		if (!el) return
+export function useAutoScale(baseWidth = 1350) {
+	useLayoutEffect(() => {
+		const outer = document.getElementById('app-scale')
+		const inner = document.getElementById('app-scale-inner')
+		if (!outer || !inner) return
 
-		const applyScale = () => {
-			const scale = window.innerWidth / baseWidth
+		const apply = () => {
+			const w = outer.clientWidth
+			const scale = w / baseWidth
 
-			el.style.transform = `scale(${scale})`
-			el.style.transformOrigin = 'top left'
-			el.style.width = `${baseWidth}px`
-			el.style.height = `${window.innerHeight / scale}px`
+			inner.style.transform = `scale(${scale})`
+			inner.style.width = `${100 / scale}%`
+			inner.style.height = `${100 / scale}%`
 		}
 
-		applyScale()
-		window.addEventListener('resize', applyScale)
-
-		return () => window.removeEventListener('resize', applyScale)
+		apply()
+		window.addEventListener('resize', apply)
+		return () => window.removeEventListener('resize', apply)
 	}, [baseWidth])
 }

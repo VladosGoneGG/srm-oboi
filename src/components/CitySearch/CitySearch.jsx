@@ -1,9 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import {
 	default as Inlane,
 	default as Medi,
 } from '../../assets/svg/in-med.svg?react'
+import { setFilter } from '../../features/cards/cardsFiltersSlice'
 
 const DEFAULT_DATA = {
 	city: {
@@ -54,39 +56,43 @@ const DEFAULT_DATA = {
 	},
 }
 
+const uniq = arr =>
+	Array.from(new Set(arr.map(x => String(x).trim()).filter(Boolean)))
+
 const CitySearch = ({
 	data = DEFAULT_DATA,
-	value, // { tab: 'city'|'district', group: string, items: string[] } (optional)
-	onChange,
-	onReset,
 	widthClass = 'w-[150px]',
 	placeholder = 'Город/округ',
 }) => {
+	const dispatch = useDispatch()
 	const popoverId = useId()
 	const rootRef = useRef(null)
 
+	const geoTab = useSelector(s => s.cardsFilters.geoTab) || 'city'
+	const cities = useSelector(s => s.cardsFilters.cities) || []
+	const districts = useSelector(s => s.cardsFilters.districts) || []
+
 	const [open, setOpen] = useState(false)
 
-	const [tab, setTab] = useState('city') // 'city' | 'district'
-
-	// groupOpen оставляем только для "Москва и МО" в городе и "Москва" в округе
+	const [tab, setTab] = useState(geoTab) // 'city' | 'district'
 	const [groupOpen, setGroupOpen] = useState('')
 	const [singleGroup, setSingleGroup] = useState('')
 
-	// multi включается ТОЛЬКО через радио у элементов
+	// ✅ multi включается только после радио, а применяется кнопкой
 	const [multi, setMulti] = useState(false)
 	const [showMultiBtn, setShowMultiBtn] = useState(false)
 
+	// ✅ ВАЖНО: selected = то, что реально применено в фильтре (из стора)
+	// draftSelected = то, что пользователь нащёлкал чекбоксами
 	const [selected, setSelected] = useState([])
+	const [draftSelected, setDraftSelected] = useState([])
 
-	// placeholder по табу (как ты хотел)
+	// placeholder по табу
 	const tabPlaceholder = tab === 'city' ? 'Город' : 'Округ'
 
 	// группы с нужной сортировкой под ТЗ
 	const groups = useMemo(() => {
 		const g = data?.[tab]?.groups ?? []
-
-		// всегда: сначала Нижний Новгород, потом Москва/Москва и МО
 		const order =
 			tab === 'city'
 				? ['Нижний Новгород', 'Москва и МО']
@@ -99,23 +105,31 @@ const CitySearch = ({
 		})
 	}, [data, tab])
 
-	// синхронизация value извне
+	// ✅ синхронизируемся со стором
 	useEffect(() => {
-		if (!value) return
-		if (value.tab) setTab(value.tab)
+		const t = geoTab === 'district' ? 'district' : 'city'
+		setTab(t)
 
-		if (value.group !== undefined) {
-			setSingleGroup(value.group || '')
-			setGroupOpen(value.group || '')
-		}
+		const applied = t === 'city' ? cities : districts
+		const arr = uniq(Array.isArray(applied) ? applied : [])
+		setSelected(arr)
+		setDraftSelected(arr)
 
-		if (Array.isArray(value.items)) {
-			setSelected(value.items)
-			const isMulti = value.items.length > 1
-			setMulti(isMulti)
-			setShowMultiBtn(value.items.length > 0 || isMulti)
+		const isMulti = arr.length > 1
+		setMulti(isMulti)
+		setShowMultiBtn(arr.length > 0 || isMulti)
+
+		// попытка подсветить group (не критично)
+		if (arr.length === 1) {
+			const one = arr[0]
+			const found = (data?.[t]?.groups ?? []).find(gr =>
+				(gr.children ?? []).includes(one),
+			)
+			setSingleGroup(found?.label || '')
+		} else {
+			setSingleGroup('')
 		}
-	}, [value])
+	}, [geoTab, cities, districts, data])
 
 	// клик вне — закрыть
 	useEffect(() => {
@@ -135,10 +149,8 @@ const CitySearch = ({
 		return singleGroup || tabPlaceholder
 	}, [multi, selected, singleGroup, tabPlaceholder])
 
-	// ✅ NEW: правильный флаг плейсхолдера, чтобы цвет был #BEC5E8
 	const isPlaceholderShown = useMemo(() => {
 		if (multi) return selected.length === 0
-		// single: если ничего не выбрано и group пустой — это плейсхолдер
 		return selected.length === 0 && !singleGroup
 	}, [multi, selected.length, singleGroup])
 
@@ -147,75 +159,111 @@ const CitySearch = ({
 		setGroupOpen('')
 		setSingleGroup('')
 		setSelected([])
+		setDraftSelected([])
 		setMulti(false)
 		setShowMultiBtn(false)
-		onChange?.({ tab: next, group: '', items: [] })
+
+		// ✅ таб + сброс противоположного фильтра
+		dispatch(setFilter({ key: 'geoTab', value: next }))
+		if (next === 'city') {
+			dispatch(setFilter({ key: 'districts', value: [] }))
+			dispatch(setFilter({ key: 'cities', value: [] }))
+		} else {
+			dispatch(setFilter({ key: 'cities', value: [] }))
+			dispatch(setFilter({ key: 'districts', value: [] }))
+		}
 	}
 
 	const reset = () => {
 		setGroupOpen('')
 		setSingleGroup('')
 		setSelected([])
+		setDraftSelected([])
 		setMulti(false)
 		setShowMultiBtn(false)
-		onReset?.()
-		onChange?.({ tab, group: '', items: [] })
+
+		dispatch(setFilter({ key: 'geoTab', value: tab }))
+		dispatch(setFilter({ key: 'cities', value: [] }))
+		dispatch(setFilter({ key: 'districts', value: [] }))
+
 		setOpen(false)
 	}
 
-	// single выбор элемента (клик по тексту)
+	// ✅ single выбор (клик по тексту) — применяем сразу
 	const selectSingleItem = (groupLabel, itemLabel) => {
+		const item = String(itemLabel ?? '').trim()
 		setMulti(false)
 		setShowMultiBtn(false)
 		setSingleGroup(groupLabel)
-		setSelected([itemLabel])
-		onChange?.({ tab, group: groupLabel, items: [itemLabel] })
+		setSelected([item])
+		setDraftSelected([item])
+
+		dispatch(setFilter({ key: 'geoTab', value: tab }))
+		if (tab === 'city') {
+			dispatch(setFilter({ key: 'cities', value: [item] }))
+			dispatch(setFilter({ key: 'districts', value: [] }))
+		} else {
+			dispatch(setFilter({ key: 'districts', value: [item] }))
+			dispatch(setFilter({ key: 'cities', value: [] }))
+		}
+
 		setOpen(false)
 	}
 
-	// включение multi (только после клика по радио)
+	// ✅ radio -> включаем multi, но НЕ применяем фильтр сразу
 	const enableMultiFromRadio = groupLabel => {
 		setShowMultiBtn(true)
 		setMulti(true)
 		setSingleGroup(groupLabel)
-		onChange?.({ tab, group: groupLabel, items: selected })
 	}
 
-	const toggleMultiItem = (groupLabel, itemLabel) => {
-		setSelected(prev => {
-			const has = prev.includes(itemLabel)
-			const next = has
-				? prev.filter(x => x !== itemLabel)
-				: [...prev, itemLabel]
-			setSingleGroup(groupLabel)
-			onChange?.({ tab, group: groupLabel, items: next })
-			return next
+	// ✅ чекбоксы меняют ТОЛЬКО draftSelected
+	const toggleDraftItem = (groupLabel, itemLabel) => {
+		const item = String(itemLabel ?? '').trim()
+		setSingleGroup(groupLabel)
+		setDraftSelected(prev => {
+			const has = prev.includes(item)
+			return has ? prev.filter(x => x !== item) : [...prev, item]
 		})
+	}
+
+	// ✅ применить multi ТОЛЬКО по кнопке
+	const applyMulti = () => {
+		const next = uniq(draftSelected)
+
+		setSelected(next)
+		dispatch(setFilter({ key: 'geoTab', value: tab }))
+
+		if (tab === 'city') {
+			dispatch(setFilter({ key: 'cities', value: next }))
+			dispatch(setFilter({ key: 'districts', value: [] }))
+		} else {
+			dispatch(setFilter({ key: 'districts', value: next }))
+			dispatch(setFilter({ key: 'cities', value: [] }))
+		}
+
+		setOpen(false)
 	}
 
 	// раскрытие только там, где нужно
 	const canExpandGroup = (tabValue, groupLabel) => {
-		if (tabValue === 'city') return groupLabel === 'Москва и МО' // Нижний без списка
-		return groupLabel === 'Москва' // в округе Москва раскрывается
+		if (tabValue === 'city') return groupLabel === 'Москва и МО'
+		return groupLabel === 'Москва'
 	}
 
 	const onGroupClick = labelValue => {
-		// Нижний Новгород в CITY — это одиночный пункт без списка: выбрать и закрыть
+		// Нижний Новгород в CITY — одиночный пункт: выбрать и закрыть
 		if (tab === 'city' && labelValue === 'Нижний Новгород') {
 			selectSingleItem('Нижний Новгород', 'Нижний Новгород')
 			return
 		}
 
-		// иначе просто открываем/закрываем список (без радио у названия)
 		if (canExpandGroup(tab, labelValue)) {
 			setGroupOpen(prev => (prev === labelValue ? '' : labelValue))
 			setSingleGroup(labelValue)
-			onChange?.({ tab, group: labelValue, items: selected })
 		} else {
-			// например Нижний Новгород в округе (там список из одного элемента) — просто открыть
 			setGroupOpen(labelValue)
 			setSingleGroup(labelValue)
-			onChange?.({ tab, group: labelValue, items: selected })
 		}
 	}
 
@@ -226,24 +274,24 @@ const CitySearch = ({
 		>
 			{/* ПИЛЮЛЯ */}
 			<div className={`w-[100px] `}>
-				<div className='relative h-[18px]  rounded-[5px] bg-[#6477D2]'>
+				<div className='relative h-[20px]  rounded-[5px] bg-[#6477D2]'>
 					<motion.div
 						className='absolute top-[2px] bottom-[2px] w-1/2 rounded-[5px] bg-[#3F57C8]'
 						animate={{ x: tab === 'city' ? 0 : '100%' }}
 						transition={{ duration: 0.18 }}
 					/>
-					<div className='relative z-10 grid h-[15px] grid-cols-2'>
+					<div className='relative z-10 top-[2px] grid h-[15px] grid-cols-2'>
 						<button
 							type='button'
 							onClick={() => setTabSafe('city')}
-							className='text-[10px] text-white font-semibold leading-none cursor-pointer'
+							className='text-[9px] text-white font-semibold leading-none cursor-pointer'
 						>
 							Город
 						</button>
 						<button
 							type='button'
 							onClick={() => setTabSafe('district')}
-							className='text-[10px] text-white font-semibold leading-none cursor-pointer'
+							className='text-[9px] text-white font-semibold leading-none cursor-pointer'
 						>
 							Округ
 						</button>
@@ -264,7 +312,7 @@ const CitySearch = ({
 					hover:ring-indigo-500
 					focus:outline-none
 					cursor-pointer
-					px-[10px] mb-[3px] z-40
+					px-[10px] mb-[5px] z-40
 				`}
 			>
 				<div className='flex h-full items-center justify-between gap-2'>
@@ -291,13 +339,12 @@ const CitySearch = ({
 						exit={{ opacity: 0, y: 0, scale: 1 }}
 						transition={{ duration: 0.16 }}
 						className='
-							absolute left-0 top-[13px] z-50
+							absolute left-0 top-[20px] z-50
 							w-[150px]
 							rounded-b-[10px] bg-[#576BC7]
 							p-[5px]
 						'
 					>
-						{/* Белый блок */}
 						<div className='rounded-[5px] bg-white pb-[4px]'>
 							<div className='max-h-[240px] overflow-y-auto'>
 								<ul className='flex flex-col px-[5px] pt-[4px]'>
@@ -305,13 +352,11 @@ const CitySearch = ({
 										const isOpen = groupOpen === g.label
 										const children = (g.children ?? []).map(x => ({ label: x }))
 
-										// CITY: Нижний Новгород без списка
 										const hideChildren =
 											tab === 'city' && g.label === 'Нижний Новгород'
 
 										return (
 											<li key={g.label}>
-												{/* Заголовок группы — БЕЗ радио + ✅ иконка толкает текст */}
 												<div className='flex items-stretch justify-between gap-2'>
 													<button
 														type='button'
@@ -319,7 +364,6 @@ const CitySearch = ({
 														className={` group w-full px-[5px] py-[7px] text-[10px] leading-none text-left cursor-pointer transition-all duration-150 ease-in-out hover:bg-[#7188F2] hover:text-white active:bg-[#7188F2] ${g.label === 'Москва и МО' ? 'text-black font-semibold' : 'text-[#343434]'} `}
 													>
 														<span className='flex items-center'>
-															{/* ширина 0 -> 14px на hover, поэтому реально "толкает" */}
 															<span
 																className='
 																	w-0 overflow-hidden
@@ -345,7 +389,6 @@ const CitySearch = ({
 													</button>
 												</div>
 
-												{/* Вложенный список (если нужен) */}
 												<AnimatePresence>
 													{!hideChildren && isOpen && (
 														<motion.div
@@ -358,7 +401,7 @@ const CitySearch = ({
 															<ul className='pr-[2px] pb-[4px]'>
 																{children.map(ch => {
 																	const checked = multi
-																		? selected.includes(ch.label)
+																		? draftSelected.includes(ch.label)
 																		: selected.length === 1 &&
 																			selected[0] === ch.label
 
@@ -397,7 +440,7 @@ const CitySearch = ({
 																							e.stopPropagation()
 																							if (!multi)
 																								enableMultiFromRadio(g.label)
-																							toggleMultiItem(g.label, ch.label)
+																							toggleDraftItem(g.label, ch.label)
 																						}}
 																					>
 																						<span className='c-radio__dot' />
@@ -417,7 +460,6 @@ const CitySearch = ({
 								</ul>
 							</div>
 
-							{/* Сброс */}
 							<div className='px-[5px] pt-[4px]'>
 								<button
 									type='button'
@@ -437,7 +479,6 @@ const CitySearch = ({
 							</div>
 						</div>
 
-						{/* Кнопка на синем фоне — только после клика по радио у элементов */}
 						<AnimatePresence>
 							{showMultiBtn && (
 								<motion.div
@@ -449,17 +490,13 @@ const CitySearch = ({
 								>
 									<button
 										type='button'
-										onClick={() => {
-											// в multi: закрыть, текст тот же
-											if (multi) setOpen(false)
-											else setMulti(true)
-										}}
+										onClick={applyMulti}
 										className='
 											w-full
 											bg-[#343434]
 											py-[7px] text-white
 											text-[10px] leading-none cursor-pointer
-										hover:bg-[#7188F2] active:bg-[#FAFAFA] active:text-[#343434]
+											hover:bg-[#7188F2] active:bg-[#FAFAFA] active:text-[#343434]
 											transition-all duration-150 ease-in-out
 											rounded-[5px]
 										'

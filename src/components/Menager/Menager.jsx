@@ -3,8 +3,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import Inlane from '../../assets/svg/in-med.svg?react'
 
-import { selectManagersFromCards } from '../../features/cards/cardSelectors'
 import { setFilter } from '../../features/cards/cardsFiltersSlice'
+import { useGetUsersQuery } from '../../features/users/usersApi'
+import { selectManagerOptions } from '../../features/users/usersSelectors'
 
 const Manager = ({
 	placeholder = 'Менеджер',
@@ -13,44 +14,55 @@ const Manager = ({
 }) => {
 	const dispatch = useDispatch()
 
-	// ✅ список менеджеров из карточек
-	const options = useSelector(selectManagersFromCards)
+	useGetUsersQuery(undefined, {
+		refetchOnMountOrArgChange: true,
+		refetchOnFocus: false,
+		refetchOnReconnect: false,
+	})
+
+	// ✅ options: string[]
+	const options = useSelector(selectManagerOptions)
 
 	// ✅ выбранный менеджер из фильтров
-	const value = useSelector(s => s.cardsFilters.managerName)
+	const managerName = useSelector(s => s.cardsFilters.managerName)
 
 	const popoverId = useId()
 	const rootRef = useRef(null)
 
 	const [open, setOpen] = useState(false)
-	const [local, setLocal] = useState(value ?? '')
+	const [local, setLocal] = useState(managerName ?? '')
 
 	useEffect(() => {
-		setLocal(value ?? '')
-	}, [value])
+		setLocal(managerName ?? '')
+	}, [managerName])
 
-	// клик вне — закрыть
 	useEffect(() => {
 		if (!open) return
-
 		const onPointerDown = e => {
 			if (!rootRef.current) return
 			if (!rootRef.current.contains(e.target)) setOpen(false)
 		}
-
 		window.addEventListener('pointerdown', onPointerDown)
 		return () => window.removeEventListener('pointerdown', onPointerDown)
 	}, [open])
 
 	const select = v => {
-		setLocal(v)
-		dispatch(setFilter({ key: 'managerName', value: v }))
+		const name = String(v ?? '').trim()
+		setLocal(name)
+
+		// ✅ фильтруем по имени (строке)
+		dispatch(setFilter({ key: 'managerName', value: name }))
+
+		// ✅ managerId не используем (на сервере его нет) — на всякий сбросим
+		dispatch(setFilter({ key: 'managerId', value: null }))
+
 		setOpen(false)
 	}
 
 	const reset = () => {
 		setLocal('')
 		dispatch(setFilter({ key: 'managerName', value: '' }))
+		dispatch(setFilter({ key: 'managerId', value: null }))
 		setOpen(false)
 	}
 

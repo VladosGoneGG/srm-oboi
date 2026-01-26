@@ -3,13 +3,19 @@ import { createSlice } from '@reduxjs/toolkit'
 const initialState = {
 	search: '',
 	city: '',
+	managerId: null,
 	managerName: '',
 	clientType: null,
-	status: null,
+	statuses: [],
 
-	dateFrom: null,
-	dateTo: null,
+	geoTab: 'city', // 'city' | 'district'
+	cities: [], // string[]
+	districts: [], // string[]
 
+	dateFrom: '',
+	dateTo: '',
+	sortBy: '',
+	kanbanOrder: 'asc',
 	sort: 'date_desc', // date_desc | date_asc | name_asc | name_desc
 }
 

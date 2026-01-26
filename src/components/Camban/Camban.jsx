@@ -1,6 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import Inlane from '../../assets/svg/in-med.svg?react'
+
+import { setFilter } from '../../features/cards/cardsFiltersSlice'
 
 const DEFAULT_STATUSES = [
 	{ label: 'Новый', dot: '#FFBE30' },
@@ -20,13 +23,15 @@ const normalizeOptions = opts =>
 
 const Camban = ({
 	options = DEFAULT_STATUSES,
-	value, // string | string[]
-	onChange,
-	onReset,
 	placeholder = 'Канбан',
 	label = 'Канбан',
 	widthClass = 'w-[140px]',
 }) => {
+	const dispatch = useDispatch()
+
+	// ✅ применённые статусы из стора (фактически фильтруют список)
+	const applied = useSelector(s => s.cardsFilters.statuses) || []
+
 	const popoverId = useId()
 	const rootRef = useRef(null)
 
@@ -38,7 +43,10 @@ const Camban = ({
 	const [multi, setMulti] = useState(false)
 	const [showMultiBtn, setShowMultiBtn] = useState(false)
 
+	// single режим (клик по строке)
 	const [single, setSingle] = useState('')
+
+	// ✅ selected — это "черновик" для мультивыбора (НЕ применяет фильтр пока не нажмёшь кнопку)
 	const [selected, setSelected] = useState([])
 
 	const singleDot = useMemo(() => {
@@ -46,21 +54,24 @@ const Camban = ({
 		return opts.find(x => x.label === single)?.dot ?? '#AAB2D8'
 	}, [opts, single])
 
+	// ✅ гидратация из стора:
+	// - applied управляет тем, что реально фильтруется
+	// - selected и UI подстраиваем под applied при открытии/смене фильтра
 	useEffect(() => {
-		if (value === undefined) return
+		const v = Array.isArray(applied) ? applied : []
+		setSelected(v)
+		setSingle(v[0] ?? '')
 
-		if (Array.isArray(value)) {
+		if (v.length > 1) {
 			setMulti(true)
 			setShowMultiBtn(true)
-			setSelected(value)
-			setSingle(value[0] ?? '')
 		} else {
 			setMulti(false)
-			setSelected(value ? [value] : [])
-			setSingle(value ?? '')
+			setShowMultiBtn(false)
 		}
-	}, [value])
+	}, [applied])
 
+	// клик вне — закрыть
 	useEffect(() => {
 		if (!open) return
 		const onPointerDown = e => {
@@ -72,39 +83,52 @@ const Camban = ({
 	}, [open])
 
 	const titleIsSelected = useMemo(() => {
-		if (multi) return selected.length > 0
+		if (multi) return applied.length > 0
 		return !!single
-	}, [multi, selected.length, single])
+	}, [multi, applied.length, single])
 
 	const titleValue = useMemo(() => {
 		if (multi)
-			return selected.length ? `Выбрано: ${selected.length}` : placeholder
+			return applied.length ? `Выбрано: ${applied.length}` : placeholder
 		return single || placeholder
-	}, [multi, selected.length, single, placeholder])
+	}, [multi, applied.length, single, placeholder])
 
+	// ✅ single выбор применяем сразу (как раньше)
 	const selectSingle = labelValue => {
 		setMulti(false)
+		setShowMultiBtn(false)
+
 		setSelected(labelValue ? [labelValue] : [])
 		setSingle(labelValue)
-		onChange?.(labelValue)
+
+		dispatch(
+			setFilter({ key: 'statuses', value: labelValue ? [labelValue] : [] }),
+		)
 		setOpen(false)
 	}
 
+	// включаем мульти по клику на радио (но НЕ применяем фильтр)
 	const enableMultiFromRadio = () => {
 		setShowMultiBtn(true)
 		setMulti(true)
+
+		// если еще ничего не отмечено — положим текущий single (для удобства)
 		setSelected(cur => (cur.length ? cur : single ? [single] : []))
 	}
 
-	const toggleMultiItem = labelValue => {
+	// ✅ toggling чекбокса меняет только "черновик" selected (НЕ диспатчит)
+	const toggleDraftItem = labelValue => {
 		setSelected(prev => {
 			const has = prev.includes(labelValue)
-			const next = has
-				? prev.filter(x => x !== labelValue)
-				: [...prev, labelValue]
-			onChange?.(next)
-			return next
+			return has ? prev.filter(x => x !== labelValue) : [...prev, labelValue]
 		})
+	}
+
+	const applyMulti = () => {
+		// ✅ применяем фильтр только тут
+		dispatch(setFilter({ key: 'statuses', value: selected }))
+		// оставляем multi режим (можно закрыть попап)
+		setOpen(false)
 	}
 
 	const reset = () => {
@@ -112,8 +136,8 @@ const Camban = ({
 		setSelected([])
 		setMulti(false)
 		setShowMultiBtn(false)
-		onReset?.()
-		onChange?.('')
+
+		dispatch(setFilter({ key: 'statuses', value: [] }))
 		setOpen(false)
 	}
 
@@ -181,11 +205,12 @@ const Camban = ({
 							p-[5px]
 						'
 					>
-						{/* БЕЛЫЙ БЛОК (как было) */}
 						<div className='rounded-[5px] bg-white pb-[4px]'>
 							<div className='max-h-[250px] overflow-y-auto'>
 								<ul className='flex flex-col px-[5px] pt-[4px]'>
 									{opts.map(({ label: labelValue, dot }) => {
+										// ✅ галочка в мульти — по draft selected
+										// ✅ в single — по single
 										const checked = multi
 											? selected.includes(labelValue)
 											: single === labelValue
@@ -226,7 +251,7 @@ const Camban = ({
 
 																if (!multi) {
 																	enableMultiFromRadio()
-																	// сразу тогглим текущий пункт
+																	// ✅ только toggling draft, НЕ применяем фильтр
 																	setSelected(prev => {
 																		const base = prev.length
 																			? prev
@@ -234,16 +259,14 @@ const Camban = ({
 																				? [single]
 																				: []
 																		const has = base.includes(labelValue)
-																		const next = has
+																		return has
 																			? base.filter(x => x !== labelValue)
 																			: [...base, labelValue]
-																		onChange?.(next)
-																		return next
 																	})
 																	return
 																}
 
-																toggleMultiItem(labelValue)
+																toggleDraftItem(labelValue)
 															}}
 														>
 															<span className='c-radio__dot' />
@@ -256,7 +279,6 @@ const Camban = ({
 								</ul>
 							</div>
 
-							{/* Сброс (как было, внутри белого) */}
 							<div className='px-[5px] pt-[4px]'>
 								<button
 									type='button'
@@ -276,7 +298,7 @@ const Camban = ({
 							</div>
 						</div>
 
-						{/* КНОПКА НА СИНЕМ ФОНЕ (вне белого), ниже, плавно */}
+						{/* ✅ кнопка "Выбрать несколько" теперь ПРИМЕНЯЕТ фильтр */}
 						<AnimatePresence>
 							{showMultiBtn && (
 								<motion.div
@@ -289,9 +311,12 @@ const Camban = ({
 									<button
 										type='button'
 										onClick={() => {
-											// multi: закрыть, текст тот же
-											if (multi) setOpen(false)
-											else setMulti(true)
+											// если multi уже включён — применяем выбранное
+											if (multi) applyMulti()
+											else {
+												setMulti(true)
+												// не применяем, просто включаем режим
+											}
 										}}
 										className='
 											w-full

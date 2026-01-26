@@ -24,7 +24,7 @@ const ClientInfoMini = ({ card }) => {
 
 			<div className='w-full flex flex-col '>
 				<div className='flex flex-row justify-start items-center gap-2.5'>
-					<p className='text-[16px] font-family-noto font-semibold truncate'>
+					<p className='text-[16px] max-w-[250px] font-family-noto font-semibold truncate'>
 						{nameClient}
 					</p>
 

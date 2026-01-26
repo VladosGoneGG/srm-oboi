@@ -1,24 +1,28 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import Sortsvg from '../../assets/svg/sort.svg?react'
+
+import { setFilter } from '../../features/cards/cardsFiltersSlice'
 
 const Sorting = ({
 	options = ['Последний контакт', 'Вход в ИС', 'Этап канбана'],
-	value,
-	onChange,
-	onReset,
 	placeholder = 'Сортировка',
 }) => {
+	const dispatch = useDispatch()
+
+	const kanbanOrder = useSelector(s => s.cardsFilters.kanbanOrder) // 'asc' | 'desc'
+	const sortBy = useSelector(s => s.cardsFilters.sortBy) || ''
+
 	const popoverId = useId()
 	const rootRef = useRef(null)
 
 	const [open, setOpen] = useState(false)
-	const [local, setLocal] = useState(value ?? '')
+	const [local, setLocal] = useState(String(sortBy).trim())
 
 	useEffect(() => {
-		if (value === undefined) return
-		setLocal(value ?? '')
-	}, [value])
+		setLocal(String(sortBy).trim())
+	}, [sortBy])
 
 	// клик вне — закрыть
 	useEffect(() => {
@@ -34,16 +38,27 @@ const Sorting = ({
 	}, [open])
 
 	const select = v => {
-		setLocal(v)
-		onChange?.(v)
+		const val = String(v ?? '').trim()
+		setLocal(val)
+		dispatch(setFilter({ key: 'sortBy', value: val }))
 		setOpen(false)
 	}
 
 	const reset = () => {
 		setLocal('')
-		onReset?.()
-		onChange?.('')
+		dispatch(setFilter({ key: 'sortBy', value: '' }))
 		setOpen(false)
+	}
+
+	const toggleKanbanOrder = e => {
+		e.preventDefault()
+		e.stopPropagation()
+		dispatch(
+			setFilter({
+				key: 'kanbanOrder',
+				value: kanbanOrder === 'asc' ? 'desc' : 'asc',
+			}),
+		)
 	}
 
 	return (
@@ -54,10 +69,9 @@ const Sorting = ({
 			<p className='text-[10px] text-white relative bottom-[3px] font-semibold'>
 				Сортировка
 			</p>
-			{/* Закрытое состояние — ОДНА СТРОКА */}
-			<button
-				type='button'
-				onClick={() => setOpen(v => !v)}
+
+			{/* ✅ ВМЕСТО button -> div с теми же стилями (визуально не меняется) */}
+			<div
 				aria-expanded={open}
 				aria-controls={popoverId}
 				className='
@@ -71,21 +85,43 @@ const Sorting = ({
 				'
 			>
 				<div className='flex h-full items-center justify-between gap-2'>
-					<span
-						className={`text-[11px] leading-none truncate ${
-							local ? 'text-[#343434]' : 'text-[#BEC5E8]'
-						}`}
+					{/* ✅ Левая часть: открывает поповер */}
+					<button
+						type='button'
+						onClick={() => setOpen(v => !v)}
+						className='flex-1 min-w-0 h-full pb-[2px] text-left cursor-pointer'
 					>
-						{local || placeholder}
-					</span>
+						<span
+							className={`text-[11px] leading-none truncate ${
+								local ? 'text-[#343434]' : 'text-[#BEC5E8]'
+							}`}
+						>
+							{local || placeholder}
+						</span>
+					</button>
 
-					<span className='grid h-[14px] w-[14px] place-items-center text-[#BEC5E8]'>
-						<Sortsvg />
-					</span>
+					{/* ✅ Правая часть: только переключает направление */}
+					<button
+						type='button'
+						onClick={toggleKanbanOrder}
+						className='grid h-[14px] w-[14px] place-items-center text-[#BEC5E8] cursor-pointer flex-none'
+						aria-label='Переключить направление сортировки'
+					>
+						<motion.span
+							className='grid h-[14px] w-[14px] place-items-center'
+							style={{ willChange: 'transform' }}
+							initial={false}
+							animate={{
+								rotate: kanbanOrder === 'asc' ? 0 : 180,
+							}}
+							transition={{ duration: 0.3, ease: 'easeInOut' }}
+						>
+							<Sortsvg className='h-[10px] w-[10px]' />
+						</motion.span>
+					</button>
 				</div>
-			</button>
+			</div>
 
-			{/* Поповер */}
 			<AnimatePresence>
 				{open && (
 					<motion.div
@@ -118,7 +154,6 @@ const Sorting = ({
 									</li>
 								))}
 
-								{/* Сброс */}
 								<li className='mt-[4px] '>
 									<button
 										type='button'

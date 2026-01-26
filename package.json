@@ -14,6 +14,7 @@
     "@heroui/styles": "^3.0.0-beta.5",
     "@reduxjs/toolkit": "^2.11.2",
     "@tailwindcss/vite": "^4.1.18",
+    "@tanstack/react-virtual": "^3.13.18",
     "motion": "^12.27.5",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

@@ -149,3 +149,17 @@ body {
 	background-color: white;
 	font-family: var(--font-manrope);
 }
+#root {
+	height: 100%;
+}
+
+#app-scale {
+	height: 100%;
+	overflow: hidden; /* важно: не даём body скроллиться */
+}
+
+/* Масштабируем ТОЛЬКО контент, а не скролл-контейнер */
+#app-scale-inner {
+	height: 100%;
+	transform-origin: top left;
+}

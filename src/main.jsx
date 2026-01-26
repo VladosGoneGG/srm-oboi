@@ -6,12 +6,15 @@ import './index.css'
 import { Provider } from 'react-redux'
 import { BrowserRouter } from 'react-router-dom'
 import { store } from './store/store.js'
+
 createRoot(document.getElementById('root')).render(
 	<StrictMode>
 		<Provider store={store}>
 			<BrowserRouter>
 				<div id='app-scale'>
-					<App />
+					<div id='app-scale-inner'>
+						<App />
+					</div>
 				</div>
 			</BrowserRouter>
 		</Provider>

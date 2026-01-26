@@ -1,9 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+
+import { setFilter } from '../../features/cards/cardsFiltersSlice'
 
 const clampDate = value => (value ? value : '')
 
-// YYYY-MM-DD -> DD.MM.YYYY (для отображения в закрытом состоянии)
+// YYYY-MM-DD -> DD.MM.YYYY
 function formatRu(dateStr) {
 	if (!dateStr) return '—'
 	const [y, m, d] = dateStr.split('-')
@@ -11,27 +14,28 @@ function formatRu(dateStr) {
 	return `${d}.${m}.${y}`
 }
 
-export default function Timing({
-	value,
-	onChange,
-	onApply,
-	onReset,
-	placeholderFrom = '',
-	placeholderTo = '',
-}) {
+export default function Timing({ placeholderFrom = '', placeholderTo = '' }) {
+	const dispatch = useDispatch()
+
+	// ✅ applied из стора (это то, что реально фильтрует)
+	const dateFrom = useSelector(s => s.cardsFilters.dateFrom) || ''
+	const dateTo = useSelector(s => s.cardsFilters.dateTo) || ''
+
 	const popoverId = useId()
 	const rootRef = useRef(null)
 
 	const [open, setOpen] = useState(false)
+
+	// ✅ local — черновик (меняем инпуты, но НЕ применяем пока не нажмём "Применить")
 	const [local, setLocal] = useState(() => ({
-		from: value?.from ?? '',
-		to: value?.to ?? '',
+		from: dateFrom,
+		to: dateTo,
 	}))
 
+	// ✅ если фильтр поменялся извне — синхронизируем локал
 	useEffect(() => {
-		if (!value) return
-		setLocal({ from: value.from ?? '', to: value.to ?? '' })
-	}, [value?.from, value?.to])
+		setLocal({ from: dateFrom, to: dateTo })
+	}, [dateFrom, dateTo])
 
 	const displayDate = v => {
 		if (!v) return ''
@@ -39,12 +43,12 @@ export default function Timing({
 	}
 
 	const fromText = useMemo(
-		() => (local.from ? displayDate(local.from) : placeholderFrom),
-		[local.from, placeholderFrom],
+		() => (dateFrom ? displayDate(dateFrom) : placeholderFrom),
+		[dateFrom, placeholderFrom],
 	)
 	const toText = useMemo(
-		() => (local.to ? displayDate(local.to) : placeholderTo),
-		[local.to, placeholderTo],
+		() => (dateTo ? displayDate(dateTo) : placeholderTo),
+		[dateTo, placeholderTo],
 	)
 
 	// клик вне — закрыть
@@ -60,32 +64,37 @@ export default function Timing({
 		return () => window.removeEventListener('pointerdown', onPointerDown)
 	}, [open])
 
-	const emit = next => {
+	const emitLocal = next => {
 		setLocal(next)
-		onChange?.(next)
 	}
 
 	const handleApply = () => {
-		const next = { ...local }
+		let next = { ...local }
+
+		// ✅ если перепутали даты — поменяем местами
 		if (next.from && next.to && next.from > next.to) {
 			const tmp = next.from
 			next.from = next.to
 			next.to = tmp
-			emit(next)
+			setLocal(next)
 		}
-		onApply?.(next)
+
+		// ✅ применяем только тут
+		dispatch(setFilter({ key: 'dateFrom', value: next.from || '' }))
+		dispatch(setFilter({ key: 'dateTo', value: next.to || '' }))
+
 		setOpen(false)
 	}
 
 	const handleResetAll = () => {
-		const next = { from: '', to: '' }
-		emit(next)
-		onReset?.()
+		setLocal({ from: '', to: '' })
+
+		dispatch(setFilter({ key: 'dateFrom', value: '' }))
+		dispatch(setFilter({ key: 'dateTo', value: '' }))
 	}
 
 	return (
 		<div ref={rootRef} className='relative inline-flex'>
-			{/* Закрытое состояние */}
 			<button
 				type='button'
 				onClick={() => setOpen(v => !v)}
@@ -116,7 +125,6 @@ export default function Timing({
 				</div>
 			</button>
 
-			{/* Поповер */}
 			<AnimatePresence>
 				{open && (
 					<motion.div
@@ -131,7 +139,6 @@ export default function Timing({
 							p-[5px] '
 					>
 						<div className='flex h-full flex-col gap-[5px]'>
-							{/* FROM */}
 							<div className='rounded-[5px] bg-white px-[5px] h-[26px] flex items-center'>
 								<div className='flex items-center gap-2 w-full'>
 									<span className='text-[10px] leading-none text-[#BEC5E8] font-semibold'>
@@ -142,11 +149,12 @@ export default function Timing({
 										<input
 											type='date'
 											value={clampDate(local.from)}
-											onChange={e => emit({ ...local, from: e.target.value })}
+											onChange={e =>
+												emitLocal({ ...local, from: e.target.value })
+											}
 											className='w-full bg-transparent text-[10px] leading-none text-black outline-none  placeholder:text-black'
 										/>
 
-										{/* Фейковый плейсхолдер, потому что у input[type=date] placeholder не работает стабильно */}
 										{!local.from && (
 											<div className='pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 text-[10px] leading-none text-black'></div>
 										)}
@@ -154,7 +162,6 @@ export default function Timing({
 								</div>
 							</div>
 
-							{/* TO */}
 							<div className='rounded-[5px] bg-white px-[5px] h-[25px] flex items-center'>
 								<div className='flex items-center gap-2 w-full'>
 									<span className='text-[10px] leading-none text-[#BEC5E8] font-semibold'>
@@ -165,7 +172,9 @@ export default function Timing({
 										<input
 											type='date'
 											value={clampDate(local.to)}
-											onChange={e => emit({ ...local, to: e.target.value })}
+											onChange={e =>
+												emitLocal({ ...local, to: e.target.value })
+											}
 											className='w-full bg-transparent text-[10px] leading-none text-black outline-none  placeholder:text-black'
 										/>
 
@@ -176,7 +185,6 @@ export default function Timing({
 								</div>
 							</div>
 
-							{/* APPLY */}
 							<button
 								type='button'
 								onClick={handleApply}
@@ -185,7 +193,6 @@ export default function Timing({
 								Применить
 							</button>
 
-							{/* RESET */}
 							<button
 								type='button'
 								onClick={handleResetAll}

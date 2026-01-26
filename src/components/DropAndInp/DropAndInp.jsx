@@ -1,10 +1,15 @@
 import { Button } from '@heroui/react'
+import { useDispatch } from 'react-redux'
 import Cloude from '../../assets/svg/cloud.svg?react'
 
+import { resetFilters } from '../../features/cards/cardsFiltersSlice'
+
 const DropAndInp = () => {
+	const dispatch = useDispatch()
+
 	return (
-		<div className='flex flex-col items-center  pb-[2px]'>
-			{/* Облако: фиксированный бокс, мягкий scale */}
+		<div className='flex flex-col items-center pb-[2px]'>
+			{/* Облако: НЕ ТРОГАЕМ */}
 			<button
 				type='button'
 				className='
@@ -22,8 +27,10 @@ const DropAndInp = () => {
 				<Cloude className='text-white' />
 			</button>
 
-			{/* Сброс: фиксированный бокс, мягкий scale */}
+			{/* ✅ СБРОС ВСЕХ ФИЛЬТРОВ */}
 			<Button
+				type='button'
+				onClick={() => dispatch(resetFilters())}
 				className='
 					w-[40px] h-[25px]
 					bg-[#576BC7]

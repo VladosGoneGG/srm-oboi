@@ -1,5 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { useDispatch } from 'react-redux'
+import { setFilter } from '../../features/cards/cardsFiltersSlice'
 
 import Cube from '../../assets/svg/cube.svg?react'
 import Loopa from '../../assets/svg/loopa.svg?react'
@@ -15,9 +17,19 @@ const EASE = 'easeInOut'
 const DUR = 0.28
 
 const Menu = () => {
+	const dispatch = useDispatch()
+	const [query, setQuery] = useState('')
+
 	const [open, setOpen] = useState(false) // поиск
 	const [menuOpen, setMenuOpen] = useState(false) // режим "меню" (верхняя плашка)
 	const [dropdownOpen, setDropdownOpen] = useState(false) // раскрытие списка вниз
+
+	useEffect(() => {
+		const t = setTimeout(() => {
+			dispatch(setFilter({ key: 'search', value: query }))
+		}, 200)
+		return () => clearTimeout(t)
+	}, [query, dispatch])
 
 	useEffect(() => {
 		if (!open) return
@@ -157,6 +169,8 @@ const Menu = () => {
 										id={INPUT_ID}
 										placeholder='Введите запрос'
 										className='h-10 w-full min-w-0 rounded-[5px] bg-white pl-10 pr-3 text-[16px] outline-none'
+										value={query}
+										onChange={e => setQuery(e.target.value)}
 										onBlur={() => setOpen(false)}
 										onKeyDown={e => {
 											if (e.key === 'Escape') setOpen(false)
