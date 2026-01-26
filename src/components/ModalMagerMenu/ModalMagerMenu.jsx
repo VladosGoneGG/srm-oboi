@@ -149,7 +149,7 @@ const ModalMagerMenu = ({
 								rounded-b-[5px]
 							'
 						>
-							<ul className='flex flex-col gap-[5px] p-[6px] pt-0'>
+							<ul className='flex flex-col gap-[5px] p-[6px] pt-0 max-h-[300px] overflow-y-auto overscroll-contain'>
 								{normalized.length ? (
 									normalized.map(opt => {
 										const active =
