@@ -12,9 +12,7 @@ createRoot(document.getElementById('root')).render(
 		<Provider store={store}>
 			<BrowserRouter>
 				<div id='app-scale'>
-					<div id='app-scale-inner'>
-						<App />
-					</div>
+					<App />
 				</div>
 			</BrowserRouter>
 		</Provider>

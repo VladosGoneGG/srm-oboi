@@ -130,13 +130,56 @@ const cardModalSlice = createSlice({
 
 		// ✅ гидрация из карточки (с сервера)
 		setMetaFromCard: (state, action) => {
-			const card = action.payload
+			const card = action.payload || {}
 
-			// meta
-			state.createdAt = card?.meta?.created_at ?? card?.created_at ?? null
-			state.createdBy = card?.meta?.createdManager ?? card?.createdManager ?? ''
-			state.updatedAt = card?.meta?.updated_at ?? card?.updated_at ?? null
-			state.updatedBy = card?.meta?.updatedManager ?? card?.updatedManager ?? ''
+			const pickStr = (...vals) => {
+				for (const v of vals) {
+					const s = String(v ?? '').trim()
+					if (s) return s
+				}
+				return ''
+			}
+
+			const pickIso = (...vals) => {
+				for (const v of vals) {
+					const s = String(v ?? '').trim()
+					if (s) return s
+				}
+				return null
+			}
+
+			// ✅ meta даты: берём что реально есть
+			const nextCreatedAt = pickIso(card?.meta?.created_at, card?.created_at)
+			const nextUpdatedAt = pickIso(card?.meta?.updated_at, card?.updated_at)
+
+			// ✅ meta пользователи: берём только если пришли (иначе НЕ затираем)
+			const nextCreatedBy = pickStr(
+				card?.meta?.createdManager,
+				card?.createdManager,
+				card?.meta?.createdBy,
+				card?.createdBy,
+				card?.meta?.created_by,
+				card?.created_by,
+			)
+
+			const nextUpdatedBy = pickStr(
+				card?.meta?.updatedManager,
+				card?.updatedManager,
+				card?.meta?.updatedBy,
+				card?.updatedBy,
+				card?.meta?.updated_by,
+				card?.updated_by,
+			)
+
+			// createdAt / createdBy
+			if (nextCreatedAt) state.createdAt = nextCreatedAt
+			if (nextCreatedBy) state.createdBy = nextCreatedBy
+
+			// updatedAt
+			if (nextUpdatedAt) state.updatedAt = nextUpdatedAt
+
+			// ✅ ВАЖНО: updatedBy не затираем пустотой, если сервер не прислал
+			if (nextUpdatedBy) state.updatedBy = nextUpdatedBy
 
 			// ✅ статус
 			state.statusCard = card?.statusCard ?? 'Новый'
@@ -148,7 +191,7 @@ const cardModalSlice = createSlice({
 			state.descriptionClient =
 				card?.DescriptionClient ?? card?.descriptionClient ?? ''
 
-			// ✅ менеджер из карточки (typeManager)
+			// ✅ менеджер из карточки (typeManager) — это назначенный менеджер, НЕ updatedBy
 			const mgrName = String(card?.typeManager ?? '').trim()
 			state.managerName = mgrName
 			state.managerId = mgrName ? `name:${mgrName.toLowerCase()}` : null

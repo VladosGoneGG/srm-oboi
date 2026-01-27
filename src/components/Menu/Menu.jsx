@@ -11,7 +11,7 @@ const CLOSED_W = 95
 const MENU_W = 150
 const OPEN_W = 360
 const INPUT_ID = 'menu-search-input'
-const DROPDOWN_H = 542
+const DROPDOWN_H = 578
 
 const EASE = 'easeInOut'
 const DUR = 0.28

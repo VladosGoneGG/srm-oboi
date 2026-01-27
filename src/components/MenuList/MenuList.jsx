@@ -67,7 +67,7 @@ const MenuList = ({ open, onClose, embedded = false }) => {
 
 	if (embedded) {
 		return (
-			<div className='w-full h-full flex flex-col'>
+			<div className='w-full h-full flex flex-col '>
 				<div className='mt-4 flex-1 overflow-y-auto overflow-x-hidden'>
 					{items.map(item => {
 						const Icon = item.icon
@@ -176,10 +176,10 @@ const MenuList = ({ open, onClose, embedded = false }) => {
 					})}
 				</div>
 
-				<div className='pt-2 shrink-0 flex justify-center'>
+				<div className='shrink-0 flex justify-center'>
 					<button
 						type='button'
-						className='w-[140px] h-[30px] flex items-center justify-center gap-2 px-3 mb-3 rounded-[5px] cursor-pointer text-white hover:bg-[#E7464F] active:bg-[#E7464F]/50 transition-colors'
+						className='w-[140px] h-[30px] flex items-center justify-center gap-2 px-3 rounded-[5px] cursor-pointer text-white hover:bg-[#E7464F] active:bg-[#E7464F]/50 transition-colors'
 						onClick={handleLogout}
 					>
 						<ExitIco className='w-[14px] h-[14px]' />
