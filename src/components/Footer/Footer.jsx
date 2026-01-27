@@ -8,7 +8,6 @@ import { getGreetingByTime } from '../../shared/utils/getGreeting'
 
 const Footer = () => {
 	const dispatch = useDispatch()
-
 	const user = useSelector(state => state.auth.user)
 
 	const greeting = getGreetingByTime()

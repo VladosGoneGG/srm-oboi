@@ -157,4 +157,9 @@ body {
 
 #app-scale {
 	transform-origin: top left;
+	transform: scale(1.25);
+
+	/* компенсация масштаба */
+	width: calc(100% / 1.25);
+	height: calc(100% / 1.25);
 }

@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import ClientMiniCard from '../ClientMiniCard/ClientMiniCard'
 
 const CARD_MOTION = {
@@ -14,47 +14,23 @@ const CARD_MOTION = {
 
 const PAGE_SIZE = 10
 const LOAD_AHEAD_PX = 100
-const FOOTER_OFFSET = 0 // ✅ ровно 20px над футером
+
+// ✅ footer h=50px + gap 20px
+const LIST_BOTTOM_PAD = 255
 
 export default function VirtualCardsList({ cards, onCardClick }) {
 	const parentRef = useRef(null)
-
 	const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
-	const [footerGap, setFooterGap] = useState(2)
 
-	// 🔁 если список поменялся (поиск / фильтр)
 	useEffect(() => {
 		setVisibleCount(PAGE_SIZE)
 	}, [cards])
-
-	// ✅ учитываем fixed footer + 20px
-	useLayoutEffect(() => {
-		const footer = document.querySelector('footer')
-		if (!footer) return
-
-		const update = () => {
-			const h = footer.offsetHeight || 0
-			setFooterGap(h + FOOTER_OFFSET)
-		}
-
-		update()
-
-		const ro = new ResizeObserver(update)
-		ro.observe(footer)
-
-		window.addEventListener('resize', update)
-		return () => {
-			ro.disconnect()
-			window.removeEventListener('resize', update)
-		}
-	}, [])
 
 	const visibleCards = useMemo(
 		() => cards.slice(0, Math.min(visibleCount, cards.length)),
 		[cards, visibleCount],
 	)
 
-	// 🔽 подгружаем при прокрутке
 	useEffect(() => {
 		const el = parentRef.current
 		if (!el) return
@@ -88,9 +64,9 @@ export default function VirtualCardsList({ cards, onCardClick }) {
 		<div
 			ref={parentRef}
 			className='h-full overflow-y-auto pt-2.5 px-2.5'
-			style={{ minHeight: 0 }}
+			style={{ minHeight: 0, paddingBottom: LIST_BOTTOM_PAD }}
 		>
-			<div className='flex flex-col pb-6'>
+			<div className='flex flex-col'>
 				{visibleCards.map(card => (
 					<motion.div
 						key={card.id}
@@ -101,9 +77,6 @@ export default function VirtualCardsList({ cards, onCardClick }) {
 						<ClientMiniCard cardId={card.id} />
 					</motion.div>
 				))}
-
-				{/* ✅ ровно футер + 20px */}
-				<div style={{ height: footerGap }} />
 			</div>
 		</div>
 	)
