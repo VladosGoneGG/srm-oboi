@@ -153,4 +153,5 @@ body {
 #app-scale {
 	height: 100%;
 	width: 100%;
+	overflow: hidden; /* как у тебя было */
 }

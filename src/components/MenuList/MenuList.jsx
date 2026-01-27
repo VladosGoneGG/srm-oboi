@@ -176,10 +176,10 @@ const MenuList = ({ open, onClose, embedded = false }) => {
 					})}
 				</div>
 
-				<div className='shrink-0 flex justify-center'>
+				<div className='shrink-0 relative top-6.5 flex justify-center'>
 					<button
 						type='button'
-						className='w-[140px] h-[30px] flex items-center justify-center gap-2 px-3 rounded-[5px] cursor-pointer text-white hover:bg-[#E7464F] active:bg-[#E7464F]/50 transition-colors'
+						className='w-[130px] h-[30px] flex items-center justify-center gap-2 px-3 rounded-[5px] cursor-pointer text-white hover:bg-[#E7464F] active:bg-[#E7464F]/50 transition-colors'
 						onClick={handleLogout}
 					>
 						<ExitIco className='w-[14px] h-[14px]' />
