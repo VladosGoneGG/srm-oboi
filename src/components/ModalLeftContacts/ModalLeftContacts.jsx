@@ -14,7 +14,7 @@ import ModalLeftContactsCard from '../ModalLeftContactsCard/ModalLeftContactsCar
 import { toggleOpen } from '../../features/cardModal/contactsSlice'
 import { makeSelectCardById } from '../../features/cards/cardSelectors'
 
-// ✅ DRAFT (redux)
+// ✅ DRAFT (redux) — byCardId
 import {
 	setItems as setDraftItems,
 	upsertItem as upsertDraftItem,
@@ -199,8 +199,13 @@ const FloatingInput = ({
 const ModalLeftContacts = () => {
 	const dispatch = useDispatch()
 
-	// ✅ cardId из модалки
-	const cardId = useSelector(s => s.cardModal.cardId)
+	// ✅ cardId из модалки + нормализация (чтобы ключ byCardId был стабильным)
+	const rawCardId = useSelector(s => s.cardModal.cardId)
+	const cardId = useMemo(() => {
+		if (rawCardId == null) return null
+		const n = Number(rawCardId)
+		return Number.isFinite(n) ? n : null
+	}, [rawCardId])
 
 	// ✅ card из RTKQ cache
 	const selectCard = useMemo(
@@ -212,8 +217,10 @@ const ModalLeftContacts = () => {
 	// ✅ open — из redux UI
 	const open = useSelector(s => s.cardContacts.open)
 
-	// ✅ items теперь из DRAFT
-	const items = useSelector(s => s.cardDraftContacts.items)
+	// ✅ items теперь из DRAFT byCardId
+	const items = useSelector(s =>
+		cardId ? s.cardDraftContacts?.byCardId?.[cardId] || [] : [],
+	)
 
 	// ✅ локально только UI формы
 	const [adding, setAdding] = useState(false)
@@ -293,14 +300,21 @@ const ModalLeftContacts = () => {
 		}
 	}
 
-	// ✅ при смене card — кладём users в draft
+	// ✅ при смене card — кладём users в draft (НО не затираем, если draft уже есть)
 	useEffect(() => {
-		dispatch(setDraftItems(buildItemsFromCard(card)))
+		if (!cardId) return
+		if (!card) return
+
+		const hasDraft = Array.isArray(items) && items.length > 0
+		if (!hasDraft) {
+			dispatch(setDraftItems({ cardId, items: buildItemsFromCard(card) }))
+		}
 
 		setAdding(false)
 		setEditingId(null)
 		setForm(makeEmptyForm())
-	}, [card?.id, dispatch])
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [card?.id, cardId, dispatch]) // ⚠️ items НЕ добавляем, чтобы не зациклиться
 
 	// ✅ скролл к форме (форма теперь под карточкой)
 	useEffect(() => {
@@ -337,6 +351,8 @@ const ModalLeftContacts = () => {
 	}
 
 	const saveLocal = () => {
+		if (!cardId) return
+
 		const nextItem = {
 			fio: form.fio ?? '',
 			position: form.position ?? '',
@@ -345,11 +361,18 @@ const ModalLeftContacts = () => {
 			role: form.role ?? 'ADMIN',
 		}
 
+		const prev = isEditing ? items.find(x => x.id === editingId) : null
+
 		// ✅ пишем в draft
 		dispatch(
 			upsertDraftItem({
-				id: isEditing ? editingId : makeId(),
-				...nextItem,
+				cardId,
+				item: {
+					id: isEditing ? editingId : makeId(),
+					...nextItem,
+					// сохраняем возможные uid/поля, если они у тебя появятся позже
+					...(isEditing ? { uid: prev?.uid, kpp: prev?.kpp } : null),
+				},
 			}),
 		)
 
@@ -426,8 +449,6 @@ const ModalLeftContacts = () => {
 								const next = formatRuPhoneWithMap(v)
 								setForm(s => ({ ...s, phone: next.text }))
 
-								// если только начали ввод — ставим каретку в конец текущего текста
-								// (без этого на некоторых клавиатурах каретка может прыгать)
 								const el = phoneInputRef.current
 								if (el) {
 									const pos = next.text.length

@@ -18,7 +18,7 @@ import TaxSelect from '../TaxSelect/TaxSelect'
 import { toggleOpen } from '../../features/cardModal/facesSlice'
 import { makeSelectCardById } from '../../features/cards/cardSelectors'
 
-// ✅ DRAFT (redux)
+// ✅ DRAFT (redux) — byCardId
 import {
 	setItems as setDraftItems,
 	upsertItem as upsertDraftItem,
@@ -117,8 +117,18 @@ const ModalLeftFaces = () => {
 	// ✅ open — из redux slice
 	const open = useSelector(s => s.cardFaces.open)
 
-	// ✅ items теперь из DRAFT
-	const items = useSelector(s => s.cardDraftFaces.items)
+	// ✅ cardId из модалки + нормализация
+	const rawCardId = useSelector(s => s.cardModal.cardId)
+	const cardId = useMemo(() => {
+		if (rawCardId == null) return null
+		const n = Number(rawCardId)
+		return Number.isFinite(n) ? n : null
+	}, [rawCardId])
+
+	// ✅ items теперь из DRAFT byCardId
+	const items = useSelector(s =>
+		cardId ? s.cardDraftFaces?.byCardId?.[cardId] || [] : [],
+	)
 
 	// ✅ UI формы — локально
 	const [adding, setAdding] = useState(false)
@@ -130,14 +140,6 @@ const ModalLeftFaces = () => {
 
 	const isEditing = editingId != null
 
-	// ✅ cardId из модалки + нормализация
-	const rawCardId = useSelector(s => s.cardModal.cardId)
-	const cardId = useMemo(() => {
-		if (rawCardId == null) return null
-		const n = Number(rawCardId)
-		return Number.isFinite(n) ? n : null
-	}, [rawCardId])
-
 	// ✅ card по id
 	const selectCard = useMemo(
 		() => (cardId != null ? makeSelectCardById(cardId) : null),
@@ -145,14 +147,22 @@ const ModalLeftFaces = () => {
 	)
 	const card = useSelector(state => (selectCard ? selectCard(state) : null))
 
-	// ✅ при смене card — кладём contragents в draft
+	// ✅ при смене card — кладём contragents в draft (НО не затираем, если draft уже есть)
 	useEffect(() => {
-		dispatch(setDraftItems(buildItemsFromCard(card)))
+		if (!cardId) return
+		if (!card) return
+
+		// если draft уже есть — не перезатираем с сервера
+		const hasDraft = Array.isArray(items) && items.length > 0
+		if (!hasDraft) {
+			dispatch(setDraftItems({ cardId, items: buildItemsFromCard(card) }))
+		}
 
 		setAdding(false)
 		setEditingId(null)
 		setForm(emptyForm)
-	}, [card?.id, dispatch])
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [card?.id, cardId, dispatch]) // ⚠️ items НЕ добавляем, чтобы не зациклиться
 
 	// ✅ при закрытии аккордеона — сброс UI (draft не трогаем)
 	useEffect(() => {
@@ -195,15 +205,22 @@ const ModalLeftFaces = () => {
 	}
 
 	const saveForm = () => {
+		if (!cardId) return
+
+		const prev = isEditing ? items.find(x => x.id === editingId) : null
+
 		// ✅ пишем в draft (edit/add одинаково)
 		dispatch(
 			upsertDraftItem({
-				id: isEditing ? editingId : makeId(),
-				uid: isEditing ? (items.find(x => x.id === editingId)?.uid ?? '') : '',
-				kpp: isEditing ? (items.find(x => x.id === editingId)?.kpp ?? '') : '',
-				name: form.name ?? '',
-				inn: form.inn ?? '',
-				taxSystem: form.taxSystem ?? 'Без НДС',
+				cardId,
+				item: {
+					id: isEditing ? editingId : makeId(),
+					uid: isEditing ? (prev?.uid ?? '') : '',
+					kpp: isEditing ? (prev?.kpp ?? '') : '',
+					name: form.name ?? '',
+					inn: form.inn ?? '',
+					taxSystem: form.taxSystem ?? 'Без НДС',
+				},
 			}),
 		)
 

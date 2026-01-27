@@ -1,29 +1,51 @@
 import { createSlice } from '@reduxjs/toolkit'
 
 const initialState = {
-	items: [],
+	byCardId: {}, // { [cardId]: Face[] }
 }
 
 const facesDraftSlice = createSlice({
-	name: 'facesDraftSlice',
+	name: 'cardDraftFaces',
 	initialState,
 	reducers: {
 		setItems: (state, action) => {
-			state.items = action.payload || []
+			const { cardId, items } = action.payload || {}
+			if (!cardId) return
+			state.byCardId[cardId] = items || []
 		},
+
 		upsertItem: (state, action) => {
-			const it = action.payload
-			const idx = state.items.findIndex(x => x.id === it.id)
-			if (idx >= 0) state.items[idx] = { ...state.items[idx], ...it }
-			else state.items.push(it)
+			const { cardId, item } = action.payload || {}
+			if (!cardId || !item) return
+
+			const arr = state.byCardId[cardId] || []
+			const idx = arr.findIndex(x => x.id === item.id)
+
+			if (idx >= 0) arr[idx] = { ...arr[idx], ...item }
+			else arr.push(item)
+
+			state.byCardId[cardId] = arr
 		},
+
 		removeItem: (state, action) => {
-			state.items = state.items.filter(x => x.id !== action.payload)
+			const { cardId, id } = action.payload || {}
+			if (!cardId) return
+			state.byCardId[cardId] = (state.byCardId[cardId] || []).filter(
+				x => x.id !== id,
+			)
 		},
-		reset: () => initialState,
+
+		resetCard: (state, action) => {
+			const cardId = action.payload
+			if (!cardId) return
+			delete state.byCardId[cardId]
+		},
+
+		resetAll: () => initialState,
 	},
 })
 
-export const { setItems, upsertItem, removeItem, reset } =
+export const { setItems, upsertItem, removeItem, resetCard, resetAll } =
 	facesDraftSlice.actions
+
 export default facesDraftSlice.reducer

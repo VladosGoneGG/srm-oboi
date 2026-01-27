@@ -2,14 +2,18 @@ import { stripUiIdFromArray } from '../utils/sanitize'
 
 export const buildCardPayload = state => {
 	const card = state.cardModal
-
 	const cardId = state.cardModal?.cardId ?? null
 
+	// drafts (в UI могут быть uiId — убираем)
 	const addresses = stripUiIdFromArray(
 		(cardId ? state.cardDraftAddresses?.byCardId?.[cardId] : null) || [],
 	)
-	const contacts = stripUiIdFromArray(state.cardDraftContacts?.items || [])
-	const faces = stripUiIdFromArray(state.cardDraftFaces?.items || [])
+	const contacts = stripUiIdFromArray(
+		(cardId ? state.cardDraftContacts?.byCardId?.[cardId] : null) || [],
+	)
+	const faces = stripUiIdFromArray(
+		(cardId ? state.cardDraftFaces?.byCardId?.[cardId] : null) || [],
+	)
 
 	// helpers
 	const splitFio = fio => {

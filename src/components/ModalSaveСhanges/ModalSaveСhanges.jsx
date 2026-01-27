@@ -10,6 +10,11 @@ import {
 import { useCuCardMutation } from '../../features/cards/cardApi'
 import { buildCardPayload } from '../../shared/builders/buildCardPayload'
 
+// ✅ сброс черновиков после успешного сохранения (чтобы UI снова читал сервер)
+import { resetCard as resetAddressesDraftCard } from '../../features/cardDraft/addressesDraftSlice'
+import { resetCard as resetContactsDraftCard } from '../../features/cardDraft/contactsDraftSlice'
+import { resetCard as resetFacesDraftCard } from '../../features/cardDraft/facesDraftSlice'
+
 const pad2 = n => String(n).padStart(2, '0')
 
 const formatLocal = iso => {
@@ -26,6 +31,8 @@ const ModalSaveСhanges = () => {
 	const store = useStore()
 
 	const mode = useSelector(s => s.cardModal.mode)
+	const cardId = useSelector(s => s.cardModal.cardId)
+
 	const createdAt = useSelector(s => s.cardModal.createdAt)
 	const createdBy = useSelector(s => s.cardModal.createdBy)
 	const updatedAt = useSelector(s => s.cardModal.updatedAt)
@@ -83,7 +90,15 @@ const ModalSaveСhanges = () => {
 		try {
 			await cuCard(payload).unwrap()
 
-			// ✅ 4) успешно сохранили — закрываем модалку
+			// ✅ 4) успех: чистим черновики этой карточки,
+			// чтобы компоненты перестали показывать draft и начали показывать сервер
+			if (cardId != null) {
+				dispatch(resetAddressesDraftCard(cardId))
+				dispatch(resetContactsDraftCard(cardId))
+				dispatch(resetFacesDraftCard(cardId))
+			}
+
+			// ✅ 5) закрываем модалку
 			dispatch(closeModal())
 		} catch (e) {
 			console.error('CUCard error =>', e)
