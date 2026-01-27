@@ -150,8 +150,11 @@ body {
 	font-family: var(--font-manrope);
 }
 
-#app-scale {
+#root {
 	height: 100%;
-	width: 100%;
-	overflow: hidden; /* как у тебя было */
+	overflow: hidden;
+}
+
+#app-scale {
+	transform-origin: top left;
 }

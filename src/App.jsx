@@ -16,7 +16,7 @@ import {
 import { useAutoScale } from './shared/hooks/useAutoScale'
 
 function App() {
-	useAutoScale(1.5)
+	useAutoScale(1375)
 
 	const dispatch = useDispatch()
 	const token = useSelector(s => s.auth.token)
