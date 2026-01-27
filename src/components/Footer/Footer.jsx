@@ -14,7 +14,7 @@ const Footer = () => {
 	const name = user?.first_name || user?.login || ''
 
 	return (
-		<footer className='fixed left-0 right-0 bottom-0 z-50 flex justify-center items-center h-[50px] bg-white shadow-[0px_0px_10px_rgba(0,0,0,0.15)]'>
+		<footer className='absolute left-0 right-0 bottom-0 z-50 flex justify-center items-center h-[50px] bg-white shadow-[0px_0px_10px_rgba(0,0,0,0.15)]'>
 			<div className='w-full flex justify-between items-center'>
 				<p className='pl-[50px]'>
 					{greeting}

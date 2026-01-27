@@ -11,8 +11,10 @@ createRoot(document.getElementById('root')).render(
 	<StrictMode>
 		<Provider store={store}>
 			<BrowserRouter>
-				<div id='app-scale'>
-					<App />
+				<div id='app-frame'>
+					<div id='app-scale'>
+						<App />
+					</div>
 				</div>
 			</BrowserRouter>
 		</Provider>

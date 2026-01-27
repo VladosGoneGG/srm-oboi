@@ -1,10 +1,10 @@
 import { useDispatch, useSelector } from 'react-redux'
-
 import Footer from './components/Footer/Footer'
 import Header from './components/Header/Header'
 import LoginScreen from './components/LoginScreen/LoginScreen'
 import ModalClientCreate from './components/ModalClientCreate/ModalClientCreate'
 import VirtualCardsList from './components/VirtualCardsList/VirtualCardsList'
+import { useAppScale } from './shared/hooks/useAppScale'
 
 import { useCheckQuery } from './features/auth/authApi'
 import { openCreate, openEdit } from './features/cardModal/cardModalSlice'
@@ -15,6 +15,7 @@ import {
 } from './features/cards/cardSelectors'
 
 function App() {
+	useAppScale(1.2)
 	const dispatch = useDispatch()
 	const token = useSelector(s => s.auth.token)
 	const user = useSelector(s => s.auth.user)
@@ -41,7 +42,7 @@ function App() {
 			<Header />
 
 			{/* ✅ main НЕ скроллится. Скролл внутри VirtualCardsList */}
-			<main className='flex-1 overflow-hidden' style={{ minHeight: 0 }}>
+			<main className='flex-1 overflow-hidden'>
 				<VirtualCardsList
 					cards={cards}
 					onCardClick={cardId => dispatch(openEdit({ cardId }))}

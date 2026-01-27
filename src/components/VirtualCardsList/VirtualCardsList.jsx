@@ -16,7 +16,7 @@ const PAGE_SIZE = 10
 const LOAD_AHEAD_PX = 100
 
 // ✅ footer h=50px + gap 20px
-const LIST_BOTTOM_PAD = 255
+const LIST_BOTTOM_PAD = 225
 
 export default function VirtualCardsList({ cards, onCardClick }) {
 	const parentRef = useRef(null)
