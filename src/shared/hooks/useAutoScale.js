@@ -8,15 +8,28 @@ export function useAutoScale(baseWidth = 1420) {
 		el.style.transformOrigin = 'top left'
 
 		const apply = () => {
-			const scale = window.innerWidth / baseWidth
+			const w = window.innerWidth
+			const h = window.innerHeight
+			if (!w || !h) return
+
+			let scale = w / baseWidth
+
+			// чуть уменьшает "дрожь" и мыло на дробных значениях
+			scale = Math.round(scale * 1000) / 1000
 
 			el.style.transform = `scale(${scale})`
 			el.style.width = `${baseWidth}px`
-			el.style.height = `${window.innerHeight / scale}px`
+
+			// ✅ КРИТИЧНО: иначе низ будет "обрезан" и не докрутится
+			el.style.height = `${h / scale}px`
 		}
 
 		apply()
 		window.addEventListener('resize', apply)
-		return () => window.removeEventListener('resize', apply)
+		window.addEventListener('orientationchange', apply)
+		return () => {
+			window.removeEventListener('resize', apply)
+			window.removeEventListener('orientationchange', apply)
+		}
 	}, [baseWidth])
 }

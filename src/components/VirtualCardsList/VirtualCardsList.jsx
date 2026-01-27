@@ -8,14 +8,13 @@ const CARD_MOTION = {
 		opacity: 1,
 		y: 0,
 		scale: 1,
-
 		transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] },
 	},
 }
 
 const PAGE_SIZE = 10
 const LOAD_AHEAD_PX = 300
-const EXTRA_SAFE_GAP = 115
+const EXTRA_SAFE_GAP = 100
 
 export default function VirtualCardsList({ cards, onCardClick }) {
 	const parentRef = useRef(null)
@@ -28,17 +27,19 @@ export default function VirtualCardsList({ cards, onCardClick }) {
 		setVisibleCount(PAGE_SIZE)
 	}, [cards])
 
-	// ✅ автоматически учитываем fixed footer
+	// ✅ автоматически учитываем fixed footer (БЕЗ getBoundingClientRect — он ломается при scale)
 	useLayoutEffect(() => {
 		const footer = document.querySelector('footer')
 		if (!footer) return
 
 		const update = () => {
-			const h = footer.getBoundingClientRect().height || 50
+			// ✅ offsetHeight = layout-высота, НЕ зависит от transform: scale()
+			const h = footer.offsetHeight || 50
 			setFooterGap(h + EXTRA_SAFE_GAP)
 		}
 
 		update()
+
 		const ro = new ResizeObserver(update)
 		ro.observe(footer)
 
@@ -65,7 +66,6 @@ export default function VirtualCardsList({ cards, onCardClick }) {
 			if (visibleCount >= cards.length) return
 
 			const distance = el.scrollHeight - el.scrollTop - el.clientHeight
-
 			if (distance < LOAD_AHEAD_PX) {
 				setVisibleCount(v => Math.min(v + PAGE_SIZE, cards.length))
 			}
@@ -81,7 +81,7 @@ export default function VirtualCardsList({ cards, onCardClick }) {
 		}
 
 		el.addEventListener('scroll', onScroll, { passive: true })
-		check() // на старте
+		check()
 
 		return () => el.removeEventListener('scroll', onScroll)
 	}, [visibleCount, cards.length])
@@ -92,10 +92,9 @@ export default function VirtualCardsList({ cards, onCardClick }) {
 			className='h-full overflow-y-auto pt-2.5 px-2.5'
 			style={{
 				minHeight: 0,
-				paddingBottom: footerGap, // ✅ только визуальный отступ
+				// ✅ УБРАЛ paddingBottom, оставили один понятный спейсер ниже
 			}}
 		>
-			{/* ❗ ВАЖНО: НЕТ ограничений по высоте */}
 			<div className='flex flex-col pb-6'>
 				{visibleCards.map(card => (
 					<motion.div
@@ -107,7 +106,8 @@ export default function VirtualCardsList({ cards, onCardClick }) {
 						<ClientMiniCard cardId={card.id} />
 					</motion.div>
 				))}
-				{/* ✅ СПЕЙСЕР ПОД FIXED FOOTER */}
+
+				{/* ✅ СПЕЙСЕР ПОД FIXED FOOTER — теперь корректный при scale */}
 				<div style={{ height: footerGap }} />
 			</div>
 		</div>
