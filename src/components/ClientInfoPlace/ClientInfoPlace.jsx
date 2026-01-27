@@ -48,7 +48,7 @@ const ClientInfoPlace = ({ card }) => {
 	const fullAddress = (address?.address || '').trim() || '—'
 
 	return (
-		<div className='w-full max-w-[150px] flex flex-row justify-start items-start gap-2.5'>
+		<div className='w-full max-w-[450px] flex flex-row justify-start items-start gap-2.5'>
 			<div className='w-full flex flex-col gap-2 '>
 				<div className='flex flex-col justify-start items-start gap-0.5 '>
 					{/* ✅ Город */}

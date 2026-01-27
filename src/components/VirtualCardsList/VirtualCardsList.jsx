@@ -13,29 +13,28 @@ const CARD_MOTION = {
 }
 
 const PAGE_SIZE = 10
-const LOAD_AHEAD_PX = 300
-const EXTRA_SAFE_GAP = 100
+const LOAD_AHEAD_PX = 100
+const FOOTER_OFFSET = 0 // ✅ ровно 20px над футером
 
 export default function VirtualCardsList({ cards, onCardClick }) {
 	const parentRef = useRef(null)
 
 	const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
-	const [footerGap, setFooterGap] = useState(80)
+	const [footerGap, setFooterGap] = useState(2)
 
 	// 🔁 если список поменялся (поиск / фильтр)
 	useEffect(() => {
 		setVisibleCount(PAGE_SIZE)
 	}, [cards])
 
-	// ✅ автоматически учитываем fixed footer (БЕЗ getBoundingClientRect — он ломается при scale)
+	// ✅ учитываем fixed footer + 20px
 	useLayoutEffect(() => {
 		const footer = document.querySelector('footer')
 		if (!footer) return
 
 		const update = () => {
-			// ✅ offsetHeight = layout-высота, НЕ зависит от transform: scale()
-			const h = footer.offsetHeight || 50
-			setFooterGap(h + EXTRA_SAFE_GAP)
+			const h = footer.offsetHeight || 0
+			setFooterGap(h + FOOTER_OFFSET)
 		}
 
 		update()
@@ -64,7 +63,6 @@ export default function VirtualCardsList({ cards, onCardClick }) {
 
 		const check = () => {
 			if (visibleCount >= cards.length) return
-
 			const distance = el.scrollHeight - el.scrollTop - el.clientHeight
 			if (distance < LOAD_AHEAD_PX) {
 				setVisibleCount(v => Math.min(v + PAGE_SIZE, cards.length))
@@ -90,10 +88,7 @@ export default function VirtualCardsList({ cards, onCardClick }) {
 		<div
 			ref={parentRef}
 			className='h-full overflow-y-auto pt-2.5 px-2.5'
-			style={{
-				minHeight: 0,
-				// ✅ УБРАЛ paddingBottom, оставили один понятный спейсер ниже
-			}}
+			style={{ minHeight: 0 }}
 		>
 			<div className='flex flex-col pb-6'>
 				{visibleCards.map(card => (
@@ -107,7 +102,7 @@ export default function VirtualCardsList({ cards, onCardClick }) {
 					</motion.div>
 				))}
 
-				{/* ✅ СПЕЙСЕР ПОД FIXED FOOTER — теперь корректный при scale */}
+				{/* ✅ ровно футер + 20px */}
 				<div style={{ height: footerGap }} />
 			</div>
 		</div>

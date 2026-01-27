@@ -17,7 +17,7 @@ const ClientInfoMini = ({ card }) => {
 		'—'
 
 	return (
-		<div className='w-full max-w-[350px] flex flex-row justify-start items-start gap-2.5'>
+		<div className='w-full max-w-[750px] flex flex-row justify-start items-start gap-2.5'>
 			<div>
 				<Colors />
 			</div>
