@@ -4,20 +4,25 @@ import { useSelector } from 'react-redux'
 import HomeF from '../../assets/svg/homeflag.svg?react'
 import HomeM from '../../assets/svg/map.svg?react'
 
+const EMPTY_ARR = []
+
 const ClientInfoPlace = ({ card }) => {
-	// ✅ актуальные адреса из draft-store (если есть)
-	const draftItems = useSelector(s => s.cardDraftAddresses?.items || [])
+	const cardId = card?.id
+
+	// ✅ актуальные адреса из draft-store (если есть) — без warning (стабильная ссылка)
+	const draftItems = useSelector(s => {
+		if (!cardId) return EMPTY_ARR
+		return s.cardDraftAddresses?.byCardId?.[cardId] ?? EMPTY_ARR
+	})
 
 	const address = useMemo(() => {
-		// 1) сначала draft (самое актуальное)
-		const d = draftItems?.[0]
-		if (d) {
-			// draft: { city, district, location, address, ... }
+		// 1) сначала draft (самое актуальное) — только если реально есть элементы
+		if (draftItems.length > 0) {
+			const d = draftItems[0]
 			return {
 				city: d.city ?? '',
 				district: d.district ?? '',
 				location: d.location ?? '',
-				// address может быть строкой "street, building"
 				address: d.address ?? '',
 			}
 		}
@@ -35,7 +40,6 @@ const ClientInfoPlace = ({ card }) => {
 
 		return {
 			city: a?.city ?? '',
-			// если бэк начнет отдавать district/location — подхватим
 			district: a?.district ?? '',
 			location: a?.location ?? '',
 			address: fullAddress,

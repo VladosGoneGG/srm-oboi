@@ -61,6 +61,31 @@ const buildItemsFromCard = card => {
 	}))
 }
 
+// ✅ чтобы не было лишних setState/dispatch по кругу
+const sameItems = (a, b) => {
+	if (a === b) return true
+	if (!Array.isArray(a) || !Array.isArray(b)) return false
+	if (a.length !== b.length) return false
+	for (let i = 0; i < a.length; i++) {
+		const x = a[i]
+		const y = b[i]
+		if (!x || !y) return false
+		if (
+			x.id !== y.id ||
+			x.city !== y.city ||
+			x.district !== y.district ||
+			x.address !== y.address ||
+			x.location !== y.location ||
+			x.driveInfo !== y.driveInfo ||
+			!!x.inMoscowRegion !== !!y.inMoscowRegion ||
+			x.placeType !== y.placeType
+		) {
+			return false
+		}
+	}
+	return true
+}
+
 // ✅ ВНЕ компонента — стили те же
 const FloatingInput = ({ label, value, onChange, rightIcon }) => {
 	const [focused, setFocused] = useState(false)
@@ -146,6 +171,11 @@ const ModalLeftAdres = () => {
 
 	const open = useSelector(s => s.cardAddresses.open)
 
+	// draft для текущей карточки
+	const draftItems = useSelector(s =>
+		cardId ? s.cardDraftAddresses?.byCardId?.[cardId] : undefined,
+	)
+
 	const [items, setItems] = useState([])
 	const [adding, setAdding] = useState(false)
 	const [editingId, setEditingId] = useState(null)
@@ -163,18 +193,41 @@ const ModalLeftAdres = () => {
 		[items, editingId],
 	)
 
-	// ✅ при смене карточки синхронизируем и локально, и в draft-store
+	// ✅ при смене карточки синхронизируем и локально, и в draft-store (без циклов и без стираний)
 	useEffect(() => {
-		const next = buildItemsFromCard(card)
+		if (!cardId) return
+		if (!card) return // карточка ещё не загрузилась — ничего не трогаем
 
-		setItems(next)
-		dispatch(setDraftItems(next))
+		const hasDraft = Array.isArray(draftItems) && draftItems.length > 0
 
+		if (hasDraft) {
+			// берём draft, но не делаем лишний setState
+			setItems(prev => (sameItems(prev, draftItems) ? prev : draftItems))
+		} else {
+			const next = buildItemsFromCard(card)
+
+			setItems(prev => (sameItems(prev, next) ? prev : next))
+
+			// инициализируем draft только если он реально отличается от того, что уже лежит
+			const current = Array.isArray(draftItems) ? draftItems : []
+			if (!sameItems(current, next)) {
+				dispatch(setDraftItems({ cardId, items: next }))
+			}
+		}
+
+		// сброс формы (один раз на смену cardId/card)
 		setAdding(false)
 		setEditingId(null)
 		setPlaceTypeLocal('salon')
 		setForm(makeEmptyForm())
-	}, [card?.id, dispatch])
+	}, [cardId, card, dispatch]) // ⚠️ draftItems НЕ в deps, иначе можно зациклиться
+
+	// ✅ если draft меняется (например, сохранение/редактирование) — подтягиваем в локальный items
+	useEffect(() => {
+		if (!cardId) return
+		if (!Array.isArray(draftItems)) return
+		setItems(prev => (sameItems(prev, draftItems) ? prev : draftItems))
+	}, [cardId, draftItems])
 
 	// ✅ скролл к форме
 	useEffect(() => {
@@ -214,6 +267,8 @@ const ModalLeftAdres = () => {
 	}
 
 	const saveLocal = () => {
+		if (!cardId) return
+
 		const nextItem = {
 			city: form.city ?? '',
 			district: form.district ?? '',
@@ -229,8 +284,10 @@ const ModalLeftAdres = () => {
 				prev.map(x => (x.id === editingId ? { ...x, ...nextItem } : x)),
 			)
 
-			// ✅ draft-store (округ/расположение тоже уйдут, т.к. здесь они есть)
-			dispatch(upsertDraftItem({ id: editingId, ...nextItem }))
+			// ✅ draft-store
+			dispatch(
+				upsertDraftItem({ cardId, item: { id: editingId, ...nextItem } }),
+			)
 		} else {
 			const id =
 				typeof crypto !== 'undefined' && crypto.randomUUID
@@ -240,7 +297,7 @@ const ModalLeftAdres = () => {
 			setItems(prev => [...prev, { id, ...nextItem }])
 
 			// ✅ draft-store
-			dispatch(upsertDraftItem({ id, ...nextItem }))
+			dispatch(upsertDraftItem({ cardId, item: { id, ...nextItem } }))
 		}
 
 		closeForm()
