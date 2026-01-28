@@ -51,13 +51,13 @@ const buildItemsFromCard = card => {
 	return arr.map((a, idx) => ({
 		id: `addr:${idx}:${(a?.city ?? '').trim()}|${(a?.street ?? '').trim()}|${(a?.building ?? '').trim()}|${(a?.comment ?? '').trim()}`,
 		city: a?.city ?? '',
-		// ✅ если сервер вернул district/location — подхватим (иначе пусто)
 		district: a?.district ?? '',
-		address: [a?.street, a?.building].filter(Boolean).join(', '),
+		address: a?.street ?? '', // 👈 улица/адрес строкой как у тебя в форме
+		building: a?.building ?? '', // ✅ вот это важно
 		location: a?.location ?? '',
 		driveInfo: a?.comment ?? '',
 		inMoscowRegion: false,
-		placeType: 'salon',
+		placeType: (a?.building ?? '') === 'Склад' ? 'warehouse' : 'salon', // ✅ чтобы пилюля понимала что выбрано
 	}))
 }
 
@@ -75,6 +75,7 @@ const sameItems = (a, b) => {
 			x.city !== y.city ||
 			x.district !== y.district ||
 			x.address !== y.address ||
+			x.building !== y.building ||
 			x.location !== y.location ||
 			x.driveInfo !== y.driveInfo ||
 			!!x.inMoscowRegion !== !!y.inMoscowRegion ||
@@ -248,7 +249,7 @@ const ModalLeftAdres = () => {
 	const openEdit = item => {
 		setAdding(true)
 		setEditingId(item.id)
-		setPlaceTypeLocal(item.placeType ?? 'salon')
+		setPlaceTypeLocal(item.building === 'Склад' ? 'warehouse' : 'salon')
 		setForm({
 			city: item.city ?? '',
 			district: item.district ?? '',
@@ -268,11 +269,12 @@ const ModalLeftAdres = () => {
 
 	const saveLocal = () => {
 		if (!cardId) return
-
+		const buildingLabel = placeType === 'warehouse' ? 'Склад' : 'Салон'
 		const nextItem = {
 			city: form.city ?? '',
 			district: form.district ?? '',
 			address: form.address ?? '',
+			building: buildingLabel,
 			location: form.location ?? '',
 			driveInfo: form.driveInfo ?? '',
 			inMoscowRegion: !!form.inMoscowRegion,
@@ -515,12 +517,12 @@ const ModalLeftAdres = () => {
 											type='button'
 											initial={{ opacity: 0, y: -3 }}
 											animate={{ opacity: 1, y: 0 }}
-											exit={{ opacity: 0, y: -3 }}
-											transition={T_BTN}
+											exit={{ opacity: 0, y: -3, transition: { duration: 0 } }} // ✅ исчезает сразу
+											transition={T_BTN} // ✅ появление остаётся плавным
 											className='w-full h-[30px] flex flex-row justify-center items-center text-black text-[14px] bg-[#EDF2F6] rounded-[2px] gap-2.5 hover:bg-[#7188F2] hover:text-white transition-colors ease-in-out cursor-pointer border-0 outline-none focus:outline-none focus:ring-0'
 											onClick={e => {
 												e.stopPropagation()
-												openAdd()
+												openAdd() // или startAdd()
 											}}
 										>
 											<PlusLeft />

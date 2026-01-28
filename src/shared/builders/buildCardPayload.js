@@ -70,12 +70,14 @@ export const buildCardPayload = state => {
 				const district = pick(a, ['district'], '')
 				const location = pick(a, ['location'], '')
 				const street = pick(a, ['street'], pick(a, ['adress', 'address'], ''))
-				const building = pick(a, ['building'], '')
 				const comment = pick(
 					a,
 					['comment'],
 					pick(a, ['discription', 'driveInfo'], ''),
 				)
+
+				const placeType = pick(a, ['placeType'], 'salon')
+				const building = placeType === 'warehouse' ? 'Склад' : 'Салон'
 
 				return {
 					city,

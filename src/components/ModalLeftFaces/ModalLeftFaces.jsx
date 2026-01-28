@@ -24,6 +24,8 @@ import {
 	upsertItem as upsertDraftItem,
 } from '../../features/cardDraft/facesDraftSlice'
 
+const EMPTY_ARR = [] // ✅ важно: стабильная ссылка для useSelector
+
 const emptyForm = {
 	name: '',
 	inn: '',
@@ -53,7 +55,7 @@ const makeId = () =>
 
 const buildItemsFromCard = card => {
 	const arr = card?.settings?.contragents
-	if (!Array.isArray(arr)) return []
+	if (!Array.isArray(arr)) return EMPTY_ARR
 
 	return arr.map((c, idx) => ({
 		// ✅ стабильный локальный id
@@ -125,10 +127,11 @@ const ModalLeftFaces = () => {
 		return Number.isFinite(n) ? n : null
 	}, [rawCardId])
 
-	// ✅ items теперь из DRAFT byCardId
-	const items = useSelector(s =>
-		cardId ? s.cardDraftFaces?.byCardId?.[cardId] || [] : [],
-	)
+	// ✅ items теперь из DRAFT byCardId (без новых [] каждый рендер)
+	const items = useSelector(s => {
+		if (!cardId) return EMPTY_ARR
+		return s.cardDraftFaces?.byCardId?.[cardId] ?? EMPTY_ARR
+	})
 
 	// ✅ UI формы — локально
 	const [adding, setAdding] = useState(false)
@@ -410,14 +413,14 @@ const ModalLeftFaces = () => {
 										<motion.button
 											key='addBtn'
 											type='button'
-											initial={{ opacity: 0, y: -2 }}
+											initial={{ opacity: 0, y: -3 }}
 											animate={{ opacity: 1, y: 0 }}
-											exit={{ opacity: 0, y: -2 }}
-											transition={T_BTN}
+											exit={{ opacity: 0, y: -3, transition: { duration: 0 } }} // ✅ исчезает сразу
+											transition={T_BTN} // ✅ появление остаётся плавным
 											className='w-full h-[30px] flex flex-row justify-center items-center text-black text-[14px] bg-[#EDF2F6] rounded-[2px] gap-2.5 hover:bg-[#7188F2] hover:text-white transition-colors ease-in-out cursor-pointer border-0 outline-none focus:outline-none focus:ring-0'
 											onClick={e => {
 												e.stopPropagation()
-												startAdd()
+												openAdd() // или startAdd()
 											}}
 										>
 											<PlusLeft />

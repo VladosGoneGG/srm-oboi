@@ -65,7 +65,7 @@ const LoginScreen = ({ onLogin }) => {
 	}
 
 	return (
-		<div className='w-full h-[600px] flex items-center justify-center bg-white'>
+		<div className='w-full h-[600px] mt-30 flex items-center justify-center bg-white'>
 			<div className='flex flex-col items-center gap-[18px]'>
 				{/* Лого */}
 				<div className='flex items-center gap-[6px]'>

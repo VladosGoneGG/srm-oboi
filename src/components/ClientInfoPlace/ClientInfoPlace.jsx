@@ -10,11 +10,9 @@ const ClientInfoPlace = ({ card }) => {
 		if (!a) return null
 
 		const street = a?.street ?? ''
-		const building = a?.building ?? ''
-		const fullAddress =
-			street || building
-				? `${street}${street && building ? ', ' : ''}${building}`
-				: ''
+
+		// ✅ ВАЖНО: building теперь хранит "Салон/Склад" — НЕ добавляем в адрес
+		const fullAddress = street ? String(street) : ''
 
 		return {
 			city: a?.city ?? '',

@@ -20,6 +20,8 @@ import {
 	upsertItem as upsertDraftItem,
 } from '../../features/cardDraft/contactsDraftSlice'
 
+const EMPTY_ARR = [] // ✅ важно: стабильная ссылка для useSelector
+
 const EASE_SOFT = [0.22, 1, 0.36, 1]
 const EASE_CLOSE = [0.4, 0, 1, 1]
 
@@ -52,15 +54,12 @@ const onlyDigits = v => String(v ?? '').replace(/\D/g, '')
 const normalizeRuDigits = input => {
 	let digits = onlyDigits(input)
 
-	// если ввели 8XXXXXXXXXX → превращаем в 7 + остальное, и убираем 7 из "хвоста"
 	if (digits.startsWith('8')) digits = '7' + digits.slice(1)
 	if (digits.startsWith('7')) digits = digits.slice(1)
 
-	return digits.slice(0, 10) // 10 цифр после +7
+	return digits.slice(0, 10)
 }
 
-// Возвращает text + digits + map: map[k] = позиция каретки в тексте после k цифр
-// ✅ ВАЖНО: если цифр 0 — text = '' (поле пустое)
 const formatRuPhoneWithMap = input => {
 	const digits = normalizeRuDigits(input)
 
@@ -70,22 +69,19 @@ const formatRuPhoneWithMap = input => {
 
 	let out = '+7 ('
 	const map = []
-	map[0] = 0 // при 0 цифр текст пустой, каретка 0
+	map[0] = 0
 
 	for (let i = 0; i < digits.length; i++) {
 		out += digits[i]
 
-		// закрываем скобку после 3 цифр
 		if (i === 2) {
 			out += ')'
 			if (digits.length > 3) out += ' '
 		}
 
-		// дефисы
 		if (i === 5 && digits.length > 6) out += ' - '
 		if (i === 7 && digits.length > 8) out += ' - '
 
-		// позиция каретки после i+1 цифры
 		map[i + 1] = out.length
 	}
 
@@ -121,7 +117,7 @@ const makeId = () =>
 
 const buildItemsFromCard = card => {
 	const arr = card?.settings?.users
-	if (!Array.isArray(arr)) return []
+	if (!Array.isArray(arr)) return EMPTY_ARR
 
 	return arr.map((u, idx) => {
 		const firstName = u?.firstName ?? ''
@@ -129,7 +125,6 @@ const buildItemsFromCard = card => {
 		const fio = [firstName, lastName].filter(Boolean).join(' ').trim()
 
 		return {
-			// ✅ стабильный локальный id
 			id: `user:${idx}:${(u?.role ?? '').trim()}|${firstName.trim()}|${lastName.trim()}|${(u?.phone ?? '').trim()}|${(u?.email ?? '').trim()}`,
 			fio,
 			position: u?.role ?? '',
@@ -199,7 +194,7 @@ const FloatingInput = ({
 const ModalLeftContacts = () => {
 	const dispatch = useDispatch()
 
-	// ✅ cardId из модалки + нормализация (чтобы ключ byCardId был стабильным)
+	// ✅ cardId из модалки + нормализация
 	const rawCardId = useSelector(s => s.cardModal.cardId)
 	const cardId = useMemo(() => {
 		if (rawCardId == null) return null
@@ -217,10 +212,11 @@ const ModalLeftContacts = () => {
 	// ✅ open — из redux UI
 	const open = useSelector(s => s.cardContacts.open)
 
-	// ✅ items теперь из DRAFT byCardId
-	const items = useSelector(s =>
-		cardId ? s.cardDraftContacts?.byCardId?.[cardId] || [] : [],
-	)
+	// ✅ items из draft byCardId — без новых [] (фикс warning)
+	const items = useSelector(s => {
+		if (!cardId) return EMPTY_ARR
+		return s.cardDraftContacts?.byCardId?.[cardId] ?? EMPTY_ARR
+	})
 
 	// ✅ локально только UI формы
 	const [adding, setAdding] = useState(false)
@@ -249,21 +245,15 @@ const ModalLeftContacts = () => {
 		const start = el.selectionStart ?? 0
 		const end = el.selectionEnd ?? 0
 		const hasSelection = start !== end
-
-		// если есть выделение — оставляем дефолтное удаление,
-		// дальше onChange отформатирует
 		if (hasSelection) return
 
 		const current = form.phone ?? ''
 		const { digits, map } = formatRuPhoneWithMap(current)
-
-		// если пусто — ничего не делаем
 		if (!digits || digits.length === 0) return
 
-		const k = caretDigitsIndexFromPos(start, map) // сколько цифр слева
+		const k = caretDigitsIndexFromPos(start, map)
 
 		if (key === 'Backspace') {
-			// удаляем цифру слева
 			if (k <= 0) {
 				e.preventDefault()
 				setCaret(el, 0)
@@ -275,7 +265,6 @@ const ModalLeftContacts = () => {
 			const next = formatRuPhoneWithMap(nextDigits)
 
 			setForm(s => ({ ...s, phone: next.text }))
-			// если всё удалили — каретка в 0 (поле пустое)
 			setCaret(
 				el,
 				next.digits.length ? (next.map[k - 1] ?? next.text.length) : 0,
@@ -284,7 +273,6 @@ const ModalLeftContacts = () => {
 		}
 
 		if (key === 'Delete') {
-			// удаляем цифру справа (на позиции k)
 			if (k >= digits.length) {
 				e.preventDefault()
 				setCaret(el, map[k] ?? start)
@@ -314,9 +302,9 @@ const ModalLeftContacts = () => {
 		setEditingId(null)
 		setForm(makeEmptyForm())
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [card?.id, cardId, dispatch]) // ⚠️ items НЕ добавляем, чтобы не зациклиться
+	}, [card?.id, cardId, dispatch])
 
-	// ✅ скролл к форме (форма теперь под карточкой)
+	// ✅ скролл к форме
 	useEffect(() => {
 		if (!open || !adding) return
 		formAnchorRef.current?.scrollIntoView({
@@ -337,7 +325,6 @@ const ModalLeftContacts = () => {
 		setForm({
 			fio: item.fio ?? '',
 			position: item.position ?? '',
-			// ✅ форматируем, но если там пусто — будет ''
 			phone: formatRuPhone(item.phone ?? ''),
 			email: item.email ?? '',
 			role: item.role ?? 'ADMIN',
@@ -361,26 +348,19 @@ const ModalLeftContacts = () => {
 			role: form.role ?? 'ADMIN',
 		}
 
-		const prev = isEditing ? items.find(x => x.id === editingId) : null
-
-		// ✅ пишем в draft
 		dispatch(
 			upsertDraftItem({
 				cardId,
 				item: {
 					id: isEditing ? editingId : makeId(),
 					...nextItem,
-					// сохраняем возможные uid/поля, если они у тебя появятся позже
-					...(isEditing ? { uid: prev?.uid, kpp: prev?.kpp } : null),
 				},
 			}),
 		)
 
-		// ✅ закрываем без “пустоты”
 		closeForm()
 	}
 
-	// ✅ единый блок формы: вставляем под карточку при edit, иначе в конец при add
 	const FormBlock = (
 		<AnimatePresence initial={false}>
 			{adding && (
@@ -445,15 +425,11 @@ const ModalLeftContacts = () => {
 							label='Телефон'
 							value={form.phone}
 							onChange={v => {
-								// ✅ поле пустое пока нет цифр, +7 появляется при первой цифре
 								const next = formatRuPhoneWithMap(v)
 								setForm(s => ({ ...s, phone: next.text }))
 
 								const el = phoneInputRef.current
-								if (el) {
-									const pos = next.text.length
-									setCaret(el, pos)
-								}
+								if (el) setCaret(el, next.text.length)
 							}}
 							onKeyDown={handlePhoneKeyDown}
 							inputRef={phoneInputRef}
@@ -523,7 +499,6 @@ const ModalLeftContacts = () => {
 					>
 						<div className={clip ? 'overflow-hidden' : 'overflow-visible'}>
 							<div className='w-full flex flex-col gap-[5px] mt-[5px] px-[5px]'>
-								{/* СПИСОК КАРТОЧЕК + форма под редактируемой */}
 								{items.length > 0 && (
 									<div className='w-full flex flex-col gap-[5px]'>
 										<AnimatePresence initial={false}>
@@ -550,14 +525,12 @@ const ModalLeftContacts = () => {
 															/>
 														</motion.div>
 
-														{/* ✅ форма появляется прямо под карточкой */}
 														{isThisEditing && FormBlock}
 													</div>
 												)
 											})}
 										</AnimatePresence>
 
-										{/* ✅ add-форма если НЕ редактируем конкретную карточку */}
 										{adding && !isEditing && FormBlock}
 									</div>
 								)}
@@ -568,10 +541,8 @@ const ModalLeftContacts = () => {
 									</div>
 								)}
 
-								{/* если список пуст — форма add показывается тут */}
 								{items.length === 0 && adding && FormBlock}
 
-								{/* КНОПКА ДОБАВИТЬ */}
 								<AnimatePresence initial={false}>
 									{!adding && (
 										<motion.button
@@ -579,7 +550,7 @@ const ModalLeftContacts = () => {
 											type='button'
 											initial={{ opacity: 0, y: -3 }}
 											animate={{ opacity: 1, y: 0 }}
-											exit={{ opacity: 0, y: -3 }}
+											exit={{ opacity: 0, y: -3, transition: { duration: 0 } }} // ✅ исчезает сразу
 											transition={T_BTN}
 											className='w-full h-[30px] flex flex-row justify-center items-center text-black text-[14px] bg-[#EDF2F6] rounded-[2px] gap-2.5 hover:bg-[#7188F2] hover:text-white transition-colors ease-in-out cursor-pointer border-0 outline-none focus:outline-none focus:ring-0'
 											onClick={e => {
